@@ -1,5 +1,5 @@
 export const SEO_SITE_URL = "https://www.albero-innovation.in";
-export const SEO_IMAGE_URL = `${SEO_SITE_URL}/career-learning-team.jpg`;
+export const SEO_IMAGE_URL = `${SEO_SITE_URL}/og-image.jpg`;
 
 export const SEO_PAGES = {
   "/": {

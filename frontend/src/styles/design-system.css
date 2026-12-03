@@ -1881,6 +1881,63 @@ a {
   margin-inline: auto;
 }
 
+/* Illustrations are painted on a slightly deeper blue than the page, so present them as soft panels. */
+.mk-page-hero-art img,
+.mk-illustration {
+  display: block;
+  border-radius: 20px;
+  box-shadow: 0 1px 0 var(--border), 0 18px 40px -28px rgba(11, 22, 54, 0.35);
+}
+
+.mk-illustration {
+  width: 100%;
+  height: auto;
+}
+
+.mk-media-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+  padding-block: clamp(40px, 6vw, 72px);
+}
+
+.mk-checklist {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-checklist li {
+  position: relative;
+  padding-left: 32px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.mk-checklist li::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.2 3 3 6-6.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+
+@media (max-width: 860px) {
+  .mk-media-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mk-media-split .mk-illustration {
+    max-width: 560px;
+  }
+}
+
 .mk-band {
   padding-block: clamp(48px, 7vw, 80px);
   border-block: 1px solid var(--border);
@@ -2148,6 +2205,11 @@ a {
 
 .not-found-card .eyebrow::before {
   display: none;
+}
+
+.not-found-art {
+  max-width: 360px;
+  margin: 0 auto 20px;
 }
 
 .not-found-actions {

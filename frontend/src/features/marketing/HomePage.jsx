@@ -80,6 +80,27 @@ export default function HomePage() {
         <p className="mk-privacy"><ShieldCheck size={18} aria-hidden="true" /> <span><strong>Your resume stays on your device.</strong> The ATS check runs in your browser. AI features such as interview practice and resume tailoring send text to our AI provider only when you choose to use them.</span></p>
       </section>
 
+      <section className="wrap mk-media-split" aria-labelledby="home-audience-title">
+        <img
+          className="mk-illustration"
+          src="/illustrations/students-team.webp"
+          alt="A group of college students gathered around a laptop, smiling at their results, with progress charts and checklists around them"
+          width={1040}
+          height={693}
+          loading="lazy"
+          decoding="async"
+        />
+        <div>
+          <SectionHeading eyebrow="Built for students and freshers" title="Placement season, without the guesswork" id="home-audience-title" />
+          <ul className="mk-checklist">
+            <li>Know exactly which keywords a job description expects before you apply.</li>
+            <li>Check eligibility filters such as CGPA, batch and experience in one pass.</li>
+            <li>Practise HR, technical and campus-style interviews at your own pace.</li>
+            <li>Plan your next skills with the Career Explorer and free learning resources.</li>
+          </ul>
+        </div>
+      </section>
+
       <section className="wrap mk-cta" aria-labelledby="home-cta-title">
         <div>
           <h2 id="home-cta-title">Applying somewhere this week?</h2>

@@ -209,9 +209,19 @@ export default function AtsCheckerPage({ user = null }) {
   return (
     <main className="page-shell ats-page">
       <section className="wrap ats-hero" aria-labelledby="ats-title">
-        <span className="eyebrow">Free ATS resume checker</span>
-        <h1 id="ats-title">See your resume the way an ATS and a recruiter will.</h1>
-        <p>Paste a job description and get a match score, the exact keywords you are missing, eligibility checks (experience, degree, CGPA, batch) and a prioritised fix list. Everything runs in your browser — your resume is not uploaded.</p>
+        <div className="ats-hero-copy">
+          <span className="eyebrow">Free ATS resume checker</span>
+          <h1 id="ats-title">See your resume the way an ATS and a recruiter will.</h1>
+          <p>Paste a job description and get a match score, the exact keywords you are missing, eligibility checks (experience, degree, CGPA, batch) and a prioritised fix list. Everything runs in your browser — your resume is not uploaded.</p>
+        </div>
+        <img
+          className="ats-hero-art"
+          src="/illustrations/ats-checker.webp"
+          alt="A student reviewing her resume under a magnifying glass, with matched keywords ticked and a job posting linked to it"
+          width={1040}
+          height={693}
+          decoding="async"
+        />
       </section>
 
       <form className="wrap ats-input-grid" onSubmit={runCheck} aria-label="ATS check inputs">

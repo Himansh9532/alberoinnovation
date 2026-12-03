@@ -30,7 +30,7 @@ export function StandardPage({ eyebrow, title, description, illustration, illust
         </div>
         {illustration && (
           <div className="mk-page-hero-art">
-            <img src={illustration} alt={illustrationAlt} width={560} height={420} decoding="async" />
+            <img src={illustration} alt={illustrationAlt} width={1040} height={693} decoding="async" />
           </div>
         )}
       </section>
