@@ -16,7 +16,7 @@ Parameters:
     Description: Verified SES sender email address for payment receipts and contact form messages.
   PaymentReceiptAdminEmail:
     Type: String
-    Default: Business@alberotechnologies.com
+    Default: info@alberoacademy.com
     Description: Business email address that receives payment receipts and contact form messages.
   FrontendDomainName:
     Type: String

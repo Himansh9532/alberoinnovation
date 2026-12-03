@@ -7,7 +7,7 @@ import { apiRequest } from "../../services/api-client.js";
 import { PLAN_BILLING_TERMS, PLAN_PRICES_INR } from "../../../../shared/plan-pricing.js";
 import "./pricing.css";
 
-const CONTACT_EMAIL = "Business@alberotechnologies.com";
+const CONTACT_EMAIL = "info@alberoacademy.com";
 const CHECKOUT_UNAVAILABLE = "Checkout couldn't start right now. Please try again in a few minutes.";
 
 function loadRazorpayCheckoutScript() {

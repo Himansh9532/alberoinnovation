@@ -48,7 +48,7 @@ on:
       payment_receipt_admin_email:
         description: Admin email used for payment receipt blind copy
         required: false
-        default: Business@alberotechnologies.com
+        default: info@alberoacademy.com
         type: string
 
 jobs:

@@ -114,7 +114,7 @@ function LegalDocument({ title, description, sections }) {
             <section key={section.title}>
               <h2>{section.title}</h2>
               {section.paragraphs.map((paragraph, index) => (
-                <p key={paragraph.slice(0, 40)}>{paragraph}{section.contact && index === section.paragraphs.length - 1 && <> <a href="mailto:Business@alberotechnologies.com">Business@alberotechnologies.com</a>.</>}</p>
+                <p key={paragraph.slice(0, 40)}>{paragraph}{section.contact && index === section.paragraphs.length - 1 && <> <a href="mailto:info@alberoacademy.com">info@alberoacademy.com</a>.</>}</p>
               ))}
             </section>
           ))}

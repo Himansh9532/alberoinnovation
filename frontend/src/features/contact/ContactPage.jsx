@@ -5,7 +5,7 @@ import { apiUrl } from "../../services/api-client.js";
 import { readJsonResponse } from "../auth/services/http-response.js";
 
 // Single source for contact details: the tel: link is derived from the displayed number.
-const CONTACT_EMAIL = "Business@alberotechnologies.com";
+const CONTACT_EMAIL = "info@alberoacademy.com";
 const CONTACT_PHONE_DISPLAY = "+91 93156 44357";
 const CONTACT_PHONE_TEL = `+${CONTACT_PHONE_DISPLAY.replace(/\D/g, "")}`;
 

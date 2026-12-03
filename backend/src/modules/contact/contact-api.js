@@ -146,7 +146,7 @@ export async function handleContactRequest(request, response, { getDatabase = ()
   } catch (error) {
     console.error("Contact message could not be saved to Firestore:", error.message || "Unknown database error");
     sendJson(response, error.statusCode || 503, {
-      error: "Your message could not be saved right now. Please try again later or email Business@alberotechnologies.com directly.",
+      error: "Your message could not be saved right now. Please try again later or email info@alberoacademy.com directly.",
     });
     return;
   }
