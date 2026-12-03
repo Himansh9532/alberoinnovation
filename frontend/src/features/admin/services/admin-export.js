@@ -10,7 +10,7 @@ function csvRow(values) {
 
 export function createAdminCsv(stats) {
   const summaryRows = [
-    ["SkillAI Admin Summary"],
+    ["Albero Recruitment AI Admin Summary"],
     ["Total user accounts", stats.userCount],
     ["Recorded sign-ins", stats.totalLogins],
     ["Resume text stored (bytes)", stats.totalResumeBytes],

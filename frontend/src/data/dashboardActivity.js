@@ -1,26 +1,19 @@
-const INTERVIEW_RESULTS_KEY = "skillai-interview-results";
-const ASSESSMENT_RESULTS_KEY = "skillai-assessment-results";
+import { getPracticeHistory, normalizeEmail } from "../features/practice/services/practice-records.js";
 
-function readOwnedResults(key, email) {
-  const serialized = window.localStorage.getItem(key);
-  if (!serialized) return [];
-  const results = JSON.parse(serialized);
-  if (!Array.isArray(results)) throw new Error("Saved activity data has an invalid format.");
-  return results
-    .filter((item) => item?.ownerEmail === email && Number.isFinite(item.score))
-    .sort((first, second) => new Date(second.completedAt || second.evaluatedAt || 0) - new Date(first.completedAt || first.evaluatedAt || 0));
+/** Interview and assessment results saved on this device for `email` (case-insensitive), newest first. */
+export function getDashboardActivity(email) {
+  return getPracticeHistory(window.localStorage, email);
 }
 
-export function getDashboardActivity(email) {
-  return {
-    interviews: readOwnedResults(INTERVIEW_RESULTS_KEY, email),
-    assessments: readOwnedResults(ASSESSMENT_RESULTS_KEY, email),
-  };
+export function getCurrentUser() {
+  try {
+    const session = JSON.parse(window.localStorage.getItem("skillai-auth") || "null");
+    return session && typeof session === "object" ? session : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getCurrentUserEmail() {
-  const sessionText = window.localStorage.getItem("skillai-auth");
-  if (!sessionText) return "";
-  const session = JSON.parse(sessionText);
-  return typeof session?.email === "string" ? session.email.trim().toLowerCase() : "";
+  return normalizeEmail(getCurrentUser()?.email);
 }

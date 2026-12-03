@@ -1,97 +1,111 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Camera,
-  CameraOff,
-  Check,
-  LoaderCircle,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { academicPaths } from "../../../data/academic-paths";
 import { getCurrentUserEmail } from "../../../data/dashboardActivity";
-import { apiRequest } from "../../../services/api-client.js";
 import UpgradeModal from "../../../components/shared/UpgradeModal.jsx";
+import ConfirmDialog from "../../practice/ConfirmDialog.jsx";
+import AssessmentResultDetails from "./AssessmentResultDetails.jsx";
+import { postPractice } from "../../practice/services/practice-api.js";
+import {
+  ASSESSMENT_RESULTS_KEY,
+  ASSESSMENT_SESSION_KEY,
+  clearSession,
+  getSetupPrefill,
+  loadSession,
+  saveResult,
+  saveSession,
+} from "../../practice/services/practice-records.js";
+import "../../practice/practice.css";
+import "../assessment.css";
 
-const questionCounts = [20];
-const ASSESSMENT_RESULTS_KEY = "skillai-assessment-results";
+const QUESTION_COUNT = 20;
+const letter = (index) => String.fromCharCode(65 + index);
+const safeSessionStorage = () => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+
+function Notice({ notice }) {
+  if (!notice) return null;
+  return (
+    <p className="practice-notice" role="alert">
+      {notice.message}
+      {notice.code === "AUTH_REQUIRED" && <> <Link to="/login">Sign in</Link></>}
+    </p>
+  );
+}
 
 export default function SkillAssessment() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [stage, setStage] = useState("setup");
   const [branch, setBranch] = useState("");
   const [course, setCourse] = useState("");
   const [domain, setDomain] = useState("");
-  const [questionCount, setQuestionCount] = useState(20);
   const [questions, setQuestions] = useState([]);
+  const [token, setToken] = useState("");
   const [answers, setAnswers] = useState([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [result, setResult] = useState(null);
-  const [notice, setNotice] = useState("");
-  const [showUpgradeLink, setShowUpgradeLink] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [feedbackNotice, setFeedbackNotice] = useState("");
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isEvaluating, setIsEvaluating] = useState(false);
-  const [cameraReady, setCameraReady] = useState(false);
-  const [cameraNotice, setCameraNotice] = useState("");
-  const videoRef = useRef(null);
-  const cameraStreamRef = useRef(null);
+  const [isRetryingFeedback, setIsRetryingFeedback] = useState(false);
+  const [confirm, setConfirm] = useState(null);
+  const [resumable, setResumable] = useState(null);
+  const abortRef = useRef(null);
+  const ownerEmail = getCurrentUserEmail();
 
-  useEffect(() => {
-    if (stage === "quiz" && videoRef.current && cameraStreamRef.current) {
-      videoRef.current.srcObject = cameraStreamRef.current;
-    }
-  }, [stage, cameraReady]);
-
-  useEffect(() => () => {
-    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-    cameraStreamRef.current = null;
+  const restoreSession = useCallback((session) => {
+    setBranch(session.branch);
+    setCourse(session.course);
+    setDomain(session.domain);
+    setQuestions(session.questions);
+    setToken(session.token);
+    setAnswers(Array.isArray(session.answers) && session.answers.length === session.questions.length ? session.answers : Array(session.questions.length).fill(null));
+    setQuestionIndex(Math.min(Math.max(0, session.questionIndex || 0), session.questions.length - 1));
+    setResumable(null);
+    setNotice(null);
+    setStage("quiz");
   }, []);
 
-  const stopCamera = () => {
-    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-    cameraStreamRef.current = null;
-    if (videoRef.current) videoRef.current.srcObject = null;
-    setCameraReady(false);
-  };
-
-  const startCamera = async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera access is unavailable. Use a supported browser over HTTPS and enable camera permissions.");
+  useEffect(() => {
+    const prefill = getSetupPrefill(searchParams, academicPaths);
+    if (prefill) {
+      setBranch(prefill.branch);
+      setCourse(prefill.course);
+      setDomain(prefill.domain);
     }
+    const session = loadSession(safeSessionStorage(), ASSESSMENT_SESSION_KEY, ownerEmail);
+    if (!session) return;
+    if (searchParams.get("resume") === "1") restoreSession(session);
+    else setResumable(session);
+    // Only on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
-        audio: false,
-      });
-      const videoTrack = stream.getVideoTracks()[0];
-      if (!videoTrack) {
-        stream.getTracks().forEach((track) => track.stop());
-        throw new Error("No camera was found. Connect a camera to start the assessment.");
-      }
+  // Keep the in-progress quiz in this tab so a refresh doesn't lose a paid-for attempt.
+  useEffect(() => {
+    if (stage !== "quiz" && stage !== "submitting") return;
+    saveSession(safeSessionStorage(), ASSESSMENT_SESSION_KEY, { ownerEmail, token, questions, answers, questionIndex, branch, course, domain });
+  }, [stage, ownerEmail, token, questions, answers, questionIndex, branch, course, domain]);
 
-      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-      cameraStreamRef.current = stream;
-      videoTrack.addEventListener("ended", () => {
-        if (cameraStreamRef.current === stream) {
-          setCameraReady(false);
-          setCameraNotice("Camera stopped. Re-enable it to continue the assessment.");
-        }
-      }, { once: true });
-      setCameraReady(true);
-      setCameraNotice("");
-    } catch (error) {
-      setCameraReady(false);
-      if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
-        throw new Error("Camera permission was denied. Allow camera access in your browser settings to begin.");
-      }
-      if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-        throw new Error("No camera was found. Connect a camera to start the assessment.");
-      }
-      throw error;
-    }
-  };
+  useEffect(() => {
+    if (stage !== "quiz" && stage !== "submitting") return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [stage]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const updateBranch = (event) => {
     const selectedBranch = event.target.value;
@@ -101,290 +115,267 @@ export default function SkillAssessment() {
     setDomain(path?.domains[0] || "");
   };
 
-  const updateCourse = (event) => {
-    setCourse(event.target.value);
-    setDomain(academicPaths[branch]?.domains[0] || "");
-  };
-
   const startAssessment = async (event) => {
     event.preventDefault();
-    setNotice("");
-    setShowUpgradeLink(false);
+    if (!branch || !course || !domain) {
+      setNotice({ message: "Choose your branch, course and domain to begin." });
+      return;
+    }
+    setNotice(null);
+    setShowUpgrade(false);
     setIsGenerating(true);
-    try {
-      await startCamera();
-      const response = await apiRequest("/api/skill-assessment", {
-        method: "POST",
-        body: JSON.stringify({ action: "assessment-generate", branch, course, domain, questionCount }),
-      });
-      const generated = await response.json();
-      if (generated.code === "QUOTA_EXHAUSTED") {
-        stopCamera();
-        setShowUpgradeLink(true);
-        return;
-      }
-      if (!response.ok) throw new Error(generated.error || "The agent couldn't create your assessment. Please try again.");
-      if (
-        !Array.isArray(generated.questions)
-        || generated.questions.length !== questionCount
-        || generated.questions.some((item) => (
-          !item
-          || typeof item.question !== "string"
-          || !Array.isArray(item.options)
-          || item.options.length !== 4
-          || !Number.isInteger(item.correctOption)
-          || item.correctOption < 0
-          || item.correctOption > 3
-          || typeof item.explanation !== "string"
-        ))
-      ) {
-        throw new Error("The agent returned an incomplete assessment. Please try generating it again.");
-      }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const response = await postPractice("/api/skill-assessment", { action: "assessment-generate", branch, course, domain, questionCount: QUESTION_COUNT }, { signal: controller.signal, timeoutMs: 40000 });
+    abortRef.current = null;
+    setIsGenerating(false);
+    if (!response.ok) {
+      if (response.code === "QUOTA_EXHAUSTED") setShowUpgrade(true);
+      else setNotice(response.code === "CANCELLED" ? { message: "Cancelled. You have not been charged." } : response);
+      return;
+    }
+    const generated = response.data;
+    if (
+      typeof generated.assessmentToken !== "string"
+      || !Array.isArray(generated.questions)
+      || generated.questions.length !== QUESTION_COUNT
+      || generated.questions.some((item) => !item || typeof item.question !== "string" || !Array.isArray(item.options) || item.options.length !== 4)
+    ) {
+      setNotice({ message: "The assessment came back incomplete. Please try again." });
+      return;
+    }
+    setQuestions(generated.questions);
+    setToken(generated.assessmentToken);
+    setAnswers(Array(generated.questions.length).fill(null));
+    setQuestionIndex(0);
+    setResult(null);
+    setResumable(null);
+    setStage("quiz");
+  };
 
-      setQuestions(generated.questions);
-      setAnswers(Array(generated.questions.length).fill(null));
-      setQuestionIndex(0);
-      setResult(null);
+  const discardSession = () => {
+    clearSession(safeSessionStorage(), ASSESSMENT_SESSION_KEY);
+    setResumable(null);
+  };
+
+  const submitAssessment = async () => {
+    setConfirm(null);
+    setStage("submitting");
+    setNotice(null);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const response = await postPractice("/api/skill-assessment", { action: "assessment-evaluate", assessmentToken: token, selections: answers }, { signal: controller.signal, timeoutMs: 40000 });
+    abortRef.current = null;
+    const evaluation = response.data?.result;
+    if (!response.ok || !evaluation || !Array.isArray(evaluation.review)) {
       setStage("quiz");
-    } catch (error) {
-      stopCamera();
-      setNotice(error.message || "The assessment could not be generated. Please try again.");
-    } finally {
-      setIsGenerating(false);
+      setNotice(response.ok ? { message: "Your answers couldn't be scored just now. Please submit again." } : { ...response, message: `${response.message} Your answers are saved — submit again when ready.` });
+      return;
     }
-  };
-
-  const requestAIFeedback = async (assessmentAnswers) => {
-    setIsEvaluating(true);
-    setNotice("");
+    const record = {
+      id: `assessment-${window.crypto?.randomUUID?.() || Date.now()}`,
+      ownerEmail,
+      branch,
+      course,
+      domain,
+      score: evaluation.score,
+      correctCount: evaluation.correctCount,
+      totalQuestions: evaluation.totalQuestions,
+      completedAt: new Date().toISOString(),
+      review: evaluation.review.map(({ question, options, selectedOption, correctOption, explanation, topic }) => ({ question, options, selectedOption, correctOption, explanation, topic })),
+      aiFeedback: evaluation.aiFeedback || null,
+    };
     try {
-      const response = await apiRequest("/api/skill-assessment", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "assessment-evaluate",
-          branch,
-          course,
-          domain,
-          answers: assessmentAnswers,
-        }),
-      });
-      const evaluation = await response.json();
-      if (!response.ok) throw new Error(evaluation.error || "The agent couldn't prepare your learning feedback.");
-      if (
-        !evaluation.result
-        || !Number.isInteger(evaluation.result.score)
-        || !Array.isArray(evaluation.result.strengths)
-        || !Array.isArray(evaluation.result.improvements)
-      ) {
-        throw new Error("The agent returned an incomplete assessment report.");
-      }
-      setResult((current) => ({ ...current, aiFeedback: evaluation.result }));
-    } catch (error) {
-      setNotice(`${error.message || "Agent feedback is temporarily unavailable."} Your score is ready; you can retry the AI feedback below.`);
-    } finally {
-      setIsEvaluating(false);
+      saveResult(window.localStorage, ASSESSMENT_RESULTS_KEY, record);
+    } catch {
+      setNotice({ message: "Your result is ready, but this browser couldn't save it to your history." });
     }
-  };
-
-  const finishAssessment = async () => {
-    const assessmentAnswers = questions.map((item, index) => ({
-      ...item,
-      selectedOption: answers[index],
-    }));
-    const correctCount = assessmentAnswers.filter((item) => item.selectedOption === item.correctOption).length;
-    const score = Math.round((correctCount / assessmentAnswers.length) * 100);
-    stopCamera();
-    setResult({ score, correctCount, totalQuestions: assessmentAnswers.length, answers: assessmentAnswers, aiFeedback: null });
+    clearSession(safeSessionStorage(), ASSESSMENT_SESSION_KEY);
+    setFeedbackNotice(evaluation.aiError || "");
+    setResult(record);
     setStage("result");
-    try {
-      const savedResults = JSON.parse(window.localStorage.getItem(ASSESSMENT_RESULTS_KEY) || "[]");
-      if (!Array.isArray(savedResults)) throw new Error("Saved assessment history has an invalid format.");
-      const activity = {
-        id: `assessment-${window.crypto.randomUUID()}`,
-        ownerEmail: getCurrentUserEmail(),
-        branch,
-        course,
-        domain,
-        score,
-        totalQuestions: assessmentAnswers.length,
-        completedAt: new Date().toISOString(),
-      };
-      window.localStorage.setItem(ASSESSMENT_RESULTS_KEY, JSON.stringify([activity, ...savedResults].slice(0, 100)));
-    } catch (error) {
-      setNotice(`Your score is ready, but it could not be saved to your dashboard: ${error.message}`);
-    }
-    await requestAIFeedback(assessmentAnswers);
   };
 
-  const chooseAnswer = (optionIndex) => {
-    setAnswers((current) => current.map((answer, index) => index === questionIndex ? optionIndex : answer));
+  const retryFeedback = async () => {
+    setIsRetryingFeedback(true);
+    const response = await postPractice("/api/skill-assessment", { action: "assessment-evaluate", assessmentToken: token, selections: answers }, { timeoutMs: 40000 });
+    setIsRetryingFeedback(false);
+    const aiFeedback = response.data?.result?.aiFeedback;
+    if (!response.ok || !aiFeedback) {
+      setFeedbackNotice(response.ok ? response.data?.result?.aiError || "AI feedback still isn't available. Please try again later." : response.message);
+      return;
+    }
+    const updated = { ...result, aiFeedback };
+    setResult(updated);
+    setFeedbackNotice("");
+    try {
+      saveResult(window.localStorage, ASSESSMENT_RESULTS_KEY, updated);
+    } catch {
+      // The on-screen result is still correct; history keeps the earlier copy.
+    }
   };
 
   const restartAssessment = () => {
-    stopCamera();
     setQuestions([]);
     setAnswers([]);
     setResult(null);
+    setToken("");
     setQuestionIndex(0);
-    setNotice("");
+    setNotice(null);
+    setFeedbackNotice("");
     setStage("setup");
   };
 
+  const chooseAnswer = (optionIndex) => {
+    setAnswers((current) => current.map((answer, index) => (index === questionIndex ? optionIndex : answer)));
+  };
+
+  const exitDialog = (
+    <ConfirmDialog
+      open={confirm === "exit"}
+      title="Leave this assessment?"
+      onClose={() => setConfirm(null)}
+      actions={[
+        { label: "Keep going", tone: "primary", onClick: () => setConfirm(null) },
+        { label: "Leave and resume later", onClick: () => navigate("/assessment") },
+      ]}
+    >
+      <p>This assessment has already used a practice credit. Your answers so far are saved in this browser tab, so you can resume from the Skill Assessment page.</p>
+    </ConfirmDialog>
+  );
+
   if (stage === "setup") {
+    const path = academicPaths[branch];
     return (
-      <main className="page-shell skill-assessment-page">
-        <div className="wrap skill-assessment-shell">
-          <Link to="/assessment" className="skill-assessment-back"><ArrowLeft size={16} /> Back to Skill Assessment</Link>
-          <section className="skill-assessment-card">
-            <span className="eyebrow">Personalized skill assessment</span>
+      <main className="page-shell practice-page">
+        <div className="practice-wrap practice-narrow">
+          <Link to="/assessment" className="practice-back"><ArrowLeft size={16} aria-hidden="true" /> Back to Skill Assessment</Link>
+          {resumable && (
+            <div className="practice-resume-banner" role="status">
+              <div><strong>You have an unfinished assessment</strong><span>{resumable.domain} · {resumable.answers?.filter((value) => value !== null).length || 0} of {resumable.questions.length} answered</span></div>
+              <div className="practice-question-actions">
+                <button type="button" className="practice-button practice-button-primary" onClick={() => restoreSession(resumable)}>Resume</button>
+                <button type="button" className="practice-button practice-button-ghost" onClick={discardSession}>Discard</button>
+              </div>
+            </div>
+          )}
+          <section className="practice-card">
+            <span className="practice-eyebrow">Skill assessment</span>
             <h1>Choose what you want to assess.</h1>
-            <p className="skill-assessment-intro">Select your study path and the agent will create a multiple-choice assessment for your field. Your webcam must stay on throughout the exam; your score and answer review appear when you finish.</p>
-            <form className="skill-assessment-form" onSubmit={startAssessment}>
-              <label className="interview-field">
+            <p className="practice-lead">Pick your study path and the AI will create {QUESTION_COUNT} multiple-choice questions for your field. You'll see your score, a topic-wise breakdown and explanations when you finish.</p>
+            <form className="practice-form" onSubmit={startAssessment}>
+              <label className="practice-field">
                 <span>Branch / stream</span>
                 <select value={branch} onChange={updateBranch} required>
                   <option value="">Choose your branch</option>
                   {Object.keys(academicPaths).map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </label>
-              <label className="interview-field">
+              <label className="practice-field">
                 <span>Course</span>
-                <select value={course} onChange={updateCourse} disabled={!branch} required>
+                <select value={course} onChange={(event) => setCourse(event.target.value)} disabled={!branch} required>
                   <option value="">Choose your course</option>
-                  {(academicPaths[branch]?.courses || []).map((item) => <option key={item} value={item}>{item}</option>)}
+                  {(path?.courses || []).map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </label>
-              <label className="interview-field">
+              <label className="practice-field">
                 <span>Assessment domain</span>
-                <select value={domain} onChange={(event) => setDomain(event.target.value)} disabled={!course} required>
+                <select value={domain} onChange={(event) => setDomain(event.target.value)} disabled={!branch} required>
                   <option value="">Choose your domain</option>
-                  {(academicPaths[branch]?.domains || []).map((item) => <option key={item} value={item}>{item}</option>)}
+                  {(path?.domains || []).map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </label>
-              <p className="skill-assessment-hint">Course and domain choices update automatically when you change your branch.</p>
-              <fieldset className="skill-assessment-count">
-                <legend>Number of questions</legend>
-                <div className="skill-assessment-count-options">
-                  {questionCounts.map((count) => (
-                    <button key={count} type="button" className={questionCount === count ? "selected" : ""} aria-pressed={questionCount === count} onClick={() => setQuestionCount(count)}>
-                      <strong>{count}</strong><span>questions</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              {notice && <p className="interview-notice" role="alert">{notice}</p>}
-              <button type="submit" className="primary-button skill-assessment-submit" disabled={isGenerating}>
-                {isGenerating ? <><LoaderCircle className="interview-spinner" size={17} /> Agent is creating your questions...</> : <>Start assessment <ArrowRight size={17} /></>}
-              </button>
-              <p className="skill-assessment-privacy"><Sparkles size={15} /> Questions and personalized feedback are generated by the agent. Your webcam is used for the live exam preview and is not recorded. Your answers are only sent for the final feedback report.</p>
+              <ul className="practice-facts">
+                <li>{QUESTION_COUNT} multiple-choice questions</li>
+                <li>About 20–25 minutes, no timer</li>
+                <li>Uses 1 practice credit; AI feedback retries are free</li>
+              </ul>
+              <Notice notice={notice} />
+              <div className="practice-question-actions">
+                <button type="submit" className="practice-button practice-button-primary practice-button-large" disabled={isGenerating}>
+                  {isGenerating ? <><LoaderCircle className="practice-spin" size={17} aria-hidden="true" /> Creating your questions…</> : <>Start assessment <ArrowRight size={17} aria-hidden="true" /></>}
+                </button>
+                {isGenerating && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
+              </div>
+              <p className="practice-hint"><Sparkles size={14} aria-hidden="true" /> Questions and feedback are AI-generated learning guidance, not a certified test. Your credit is only used once your questions are ready.</p>
             </form>
           </section>
         </div>
-        {showUpgradeLink && <UpgradeModal feature="skill assessments" onClose={() => setShowUpgradeLink(false)} />}
+        {showUpgrade && <UpgradeModal feature="skill assessments" onClose={() => setShowUpgrade(false)} />}
       </main>
     );
   }
 
-  if (stage === "quiz") {
+  if (stage === "quiz" || stage === "submitting") {
     const currentQuestion = questions[questionIndex];
-    const progress = ((questionIndex + 1) / questions.length) * 100;
+    const answeredCount = answers.filter((value) => value !== null).length;
     const isLastQuestion = questionIndex === questions.length - 1;
+    const submitting = stage === "submitting";
     return (
-      <main className="page-shell skill-assessment-page">
-        <div className="wrap skill-assessment-shell">
-          <div className="skill-assessment-session-top">
-            <button type="button" className="skill-assessment-back-button" onClick={restartAssessment}><ArrowLeft size={16} /> Exit assessment</button>
+      <main className="page-shell practice-page">
+        <div className="practice-wrap practice-narrow">
+          <div className="practice-session-top">
+            <button type="button" className="practice-back" onClick={() => setConfirm("exit")}><ArrowLeft size={16} aria-hidden="true" /> Exit assessment</button>
             <span>{branch} <span aria-hidden="true">/</span> {domain}</span>
           </div>
-          <section className="skill-assessment-quiz-card">
-            <div className="skill-assessment-camera">
-              <video ref={videoRef} autoPlay muted playsInline aria-label="Your live webcam preview" />
-              <span className={`skill-assessment-camera-status${cameraReady ? " active" : ""}`} role="status">
-                {cameraReady ? <><Camera size={14} /> Webcam on</> : <><CameraOff size={14} /> Webcam off</>}
-              </span>
-              {!cameraReady && (
-                <div className="skill-assessment-camera-block">
-                  <p>{cameraNotice || "Turn your webcam on to continue the assessment."}</p>
-                  <button type="button" className="secondary-button" onClick={() => startCamera().catch((error) => setCameraNotice(error.message))}>
-                    Enable webcam
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="skill-assessment-progress-label"><span>Question {questionIndex + 1} of {questions.length}</span><span>{course}</span></div>
-            <div className="skill-assessment-progress"><span style={{ width: `${progress}%` }} /></div>
-            <span className="eyebrow">Choose the best answer</span>
-            <h1>{currentQuestion.question}</h1>
-            <div className="skill-assessment-options" role="radiogroup" aria-label={`Answers for question ${questionIndex + 1}`}>
+          <section className="practice-card assessment-quiz">
+            <div className="practice-progress-label"><span>Question {questionIndex + 1} of {questions.length}</span><span>{answeredCount} answered</span></div>
+            <div className="practice-progress" aria-hidden="true"><span style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} /></div>
+            {currentQuestion.topic && <span className="practice-eyebrow">{currentQuestion.topic}</span>}
+            <h1 className="assessment-question">{currentQuestion.question}</h1>
+            <div className="practice-options" role="radiogroup" aria-label={`Answers for question ${questionIndex + 1}`}>
               {currentQuestion.options.map((option, optionIndex) => (
-                <button key={`${optionIndex}-${option}`} type="button" role="radio" aria-checked={answers[questionIndex] === optionIndex} className={`skill-assessment-option${answers[questionIndex] === optionIndex ? " selected" : ""}`} onClick={() => chooseAnswer(optionIndex)} disabled={!cameraReady}>
-                  <span className="skill-assessment-option-letter">{String.fromCharCode(65 + optionIndex)}</span><span>{option}</span>
-                  {answers[questionIndex] === optionIndex && <Check size={17} />}
+                <button key={`${optionIndex}-${option}`} type="button" role="radio" aria-checked={answers[questionIndex] === optionIndex} className={`practice-option${answers[questionIndex] === optionIndex ? " selected" : ""}`} onClick={() => chooseAnswer(optionIndex)} disabled={submitting}>
+                  <span className="practice-option-letter">{letter(optionIndex)}</span><span>{option}</span>
+                  {answers[questionIndex] === optionIndex && <Check size={17} aria-hidden="true" />}
                 </button>
               ))}
             </div>
-            <div className="skill-assessment-question-controls">
-              <button type="button" className="secondary-button" onClick={() => setQuestionIndex((current) => current - 1)} disabled={questionIndex === 0 || !cameraReady}>Previous</button>
+            <Notice notice={notice} />
+            <div className="practice-question-actions practice-spread">
+              <button type="button" className="practice-button practice-button-secondary" onClick={() => setQuestionIndex((current) => current - 1)} disabled={questionIndex === 0 || submitting}>Previous</button>
               {isLastQuestion ? (
-                <button type="button" className="primary-button" onClick={finishAssessment} disabled={answers[questionIndex] === null || isEvaluating || !cameraReady}>Finish assessment <Check size={16} /></button>
+                <button type="button" className="practice-button practice-button-primary" onClick={() => (answeredCount < questions.length ? setConfirm("submit") : submitAssessment())} disabled={answers[questionIndex] === null || submitting}>
+                  {submitting ? <><LoaderCircle className="practice-spin" size={16} aria-hidden="true" /> Scoring your answers…</> : <>Submit assessment <Check size={16} aria-hidden="true" /></>}
+                </button>
               ) : (
-                <button type="button" className="primary-button" onClick={() => setQuestionIndex((current) => current + 1)} disabled={answers[questionIndex] === null || !cameraReady}>Next question <ArrowRight size={16} /></button>
+                <button type="button" className="practice-button practice-button-primary" onClick={() => setQuestionIndex((current) => current + 1)} disabled={answers[questionIndex] === null}>Next question <ArrowRight size={16} aria-hidden="true" /></button>
               )}
             </div>
+            {submitting && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
           </section>
         </div>
+        {exitDialog}
+        <ConfirmDialog
+          open={confirm === "submit"}
+          title="Submit with unanswered questions?"
+          onClose={() => setConfirm(null)}
+          actions={[
+            { label: "Go back", tone: "primary", onClick: () => setConfirm(null) },
+            { label: "Submit anyway", onClick: submitAssessment },
+          ]}
+        >
+          <p>{questions.length - answeredCount} question{questions.length - answeredCount === 1 ? " is" : "s are"} unanswered and will be marked incorrect.</p>
+        </ConfirmDialog>
       </main>
     );
   }
 
   return (
-    <main className="page-shell skill-assessment-page">
-      <div className="wrap skill-assessment-shell">
-        <section className="skill-assessment-result">
-          <div className="skill-assessment-result-icon"><Check size={26} /></div>
-          <span className="eyebrow">Assessment complete</span>
+    <main className="page-shell practice-page">
+      <div className="practice-wrap">
+        <Link to="/assessment" className="practice-back"><ArrowLeft size={16} aria-hidden="true" /> Back to Skill Assessment</Link>
+        <header className="practice-page-header">
+          <span className="practice-eyebrow">Assessment complete</span>
           <h1>Your {domain} result</h1>
-          <p className="skill-assessment-result-path">{branch} · {course} · {result.totalQuestions} questions</p>
-          <div className="skill-assessment-score-card">
-            <div className="skill-assessment-score-ring" style={{ "--assessment-score": `${result.score}%` }}><span><strong>{result.score}</strong><small>out of 100</small></span></div>
-            <div><span className="eyebrow">Your score</span><h2>{result.correctCount} of {result.totalQuestions} correct</h2><p>{result.score >= 80 ? "Strong work — keep building on this knowledge." : result.score >= 50 ? "Good progress — review the topics you missed to strengthen your skills." : "Use this as a starting point. Review the explanations and try again."}</p></div>
-          </div>
-
-          <section className="skill-assessment-feedback">
-            <div className="skill-assessment-feedback-heading"><div><span className="eyebrow">Personalized feedback</span><h2>What to focus on next</h2></div>{isEvaluating && <span className="skill-assessment-feedback-loading"><LoaderCircle className="interview-spinner" size={17} /> Agent is preparing your report...</span>}</div>
-            {result.aiFeedback ? (
-              <>
-                <p>{result.aiFeedback.summary}</p>
-                <div className="skill-assessment-feedback-columns">
-                  <div><h3>Strengths</h3><ul>{result.aiFeedback.strengths.map((item) => <li key={item}>{item}</li>)}</ul></div>
-                  <div><h3>Next steps</h3><ul>{result.aiFeedback.improvements.map((item) => <li key={item}>{item}</li>)}</ul></div>
-                </div>
-              </>
-            ) : !isEvaluating ? (
-              <div className="skill-assessment-retry">
-                {notice && <p className="interview-notice" role="alert">{notice}</p>}
-                <button type="button" className="secondary-button" onClick={() => requestAIFeedback(result.answers)}><RotateCcw size={15} /> Retry AI feedback</button>
-              </div>
-            ) : <p>Your score is ready. The agent is reviewing the questions you missed.</p>}
-          </section>
-
-          <section className="skill-assessment-review">
-            <h2>Review your answers</h2>
-            {result.answers.map((item, index) => {
-              const wasCorrect = item.selectedOption === item.correctOption;
-              return (
-                <details key={`${index}-${item.question}`} className={`skill-assessment-review-item${wasCorrect ? " correct" : " incorrect"}`}>
-                  <summary><span>{String(index + 1).padStart(2, "0")}</span><strong>{item.question}</strong><small>{wasCorrect ? "Correct" : "Review"}</small></summary>
-                  <div><p><strong>Your answer:</strong> {item.selectedOption === null ? "Not answered" : item.options[item.selectedOption]}</p><p><strong>Correct answer:</strong> {item.options[item.correctOption]}</p><p>{item.explanation}</p></div>
-                </details>
-              );
-            })}
-          </section>
-          <div className="skill-assessment-result-actions">
-            <Link to="/assessment" className="secondary-button">Back to Skill Assessment</Link>
-            <button type="button" className="primary-button" onClick={restartAssessment}><RotateCcw size={16} /> Take another assessment</button>
-          </div>
-        </section>
+          <p className="practice-lead">{branch} · {course} · {result.totalQuestions} questions. Saved to your practice history on this device.</p>
+        </header>
+        <Notice notice={notice} />
+        <AssessmentResultDetails result={result} onRetryFeedback={retryFeedback} isRetryingFeedback={isRetryingFeedback} feedbackNotice={feedbackNotice} />
+        <div className="practice-question-actions">
+          <Link to="/assessment" className="practice-button practice-button-secondary">See all my assessments</Link>
+          <button type="button" className="practice-button practice-button-primary" onClick={restartAssessment}><RotateCcw size={16} aria-hidden="true" /> Take another assessment</button>
+        </div>
       </div>
     </main>
   );

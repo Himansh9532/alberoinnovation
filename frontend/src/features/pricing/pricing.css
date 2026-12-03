@@ -1,0 +1,93 @@
+.pricing-current-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  justify-self: start;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-pill);
+  color: var(--success);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pricing-plan-card.current {
+  border-color: var(--success);
+}
+
+.pricing-card-notice {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ai-bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  scroll-margin: 96px;
+}
+
+.pricing-card-notice--error {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--surface);
+}
+
+.pricing-card-notice--success {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--surface);
+}
+
+.pricing-card-notice a,
+.pricing-card-notice .text-link {
+  justify-self: start;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.pricing-faq {
+  display: grid;
+  gap: 10px;
+  margin-top: 48px;
+  max-width: 860px;
+}
+
+.pricing-faq h2 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-family: var(--font-display);
+}
+
+.pricing-faq details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pricing-faq summary {
+  padding: 14px 16px;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pricing-faq summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pricing-faq details p {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.pricing-faq a {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

@@ -1,22 +1,31 @@
 :root {
-  --bg-page: #E7EFDF;
+  /* Brand palette derived from the Albero logo: cyan #00C6FF → blue #0049F5 gradient, navy wordmark #0B1636.
+     Text/UI colours below all meet WCAG AA (≥4.5:1) on white and on --bg-page; the cyan is decorative only. */
+  --brand-cyan: #00C6FF;
+  --brand-blue: #0049F5;
+  --brand-navy: #0B1636;
+  --brand-gradient: linear-gradient(180deg, var(--brand-cyan) 0%, var(--brand-blue) 100%);
+  --brand-gradient-soft: linear-gradient(135deg, #E6F8FF 0%, #E8EFFF 100%);
+
+  --bg-page: #F4F8FE;
   --surface: #FFFFFF;
-  --ink: #1B2A22;
-  --muted: #4B5563;
-  --accent: #A8401A;
-  --border: #CFDCC3;
-  --track: #E3EBDB;
-  --label: #4A6A8F;
-  --nav-hover: #F6F4EF;
-  --nav-active-bg: #F8EEE8;
-  --ai-bg: #FBF4EF;
-  --ai-border: #EBD8CC;
+  --ink: var(--brand-navy);
+  --muted: #4A5670;
+  --accent: var(--brand-blue);
+  --accent-hover: #003BC4;
+  --border: #D5E0F0;
+  --track: #E6EDF8;
+  --label: #1F5FC4;
+  --nav-hover: #EEF4FF;
+  --nav-active-bg: #E8F0FF;
+  --ai-bg: #F0F6FF;
+  --ai-border: #CADDFB;
   --success: #14703F;
   --warning: #B45309;
   --danger: #B42318;
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-body: "Figtree", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --font-size-base: 15px;
   --radius: 6px;
   --radius-pill: 99px;
@@ -31,7 +40,9 @@
   --text-soft: var(--muted);
   --text-muted: var(--muted);
   --brand: var(--accent);
-  --brand-hover: var(--accent);
+  --brand-hover: var(--accent-hover);
+  --brand-primary: var(--accent);
+  --text-secondary: var(--muted);
   --brand-soft: var(--ai-bg);
   --indigo: var(--accent);
   --indigo-soft: var(--ai-bg);

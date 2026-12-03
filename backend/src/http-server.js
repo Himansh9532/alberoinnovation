@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { apiRoutes } from "./routes.js";
+import { resolveClientAddress } from "./middleware/client-address.js";
 
 const server = createServer(async (incoming, outgoing) => {
   const { pathname } = new URL(incoming.url || "/", "http://localhost");
@@ -32,7 +33,8 @@ const server = createServer(async (incoming, outgoing) => {
     method: incoming.method,
     url: incoming.url,
     headers: incoming.headers,
-    socket: incoming.socket,
+    // Only remoteAddress is read by handlers; see middleware/client-address.js for TRUST_PROXY.
+    socket: { remoteAddress: resolveClientAddress(incoming.headers, incoming.socket?.remoteAddress) },
     body: chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined,
   };
   const response = {

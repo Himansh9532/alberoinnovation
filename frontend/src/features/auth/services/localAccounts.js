@@ -1,4 +1,12 @@
-import { demoCredentials, skillAIUsers } from "../../../data/mockDb";
+// Statically replaced by Vite, so the demo module is tree-shaken out of production builds
+// unless VITE_ENABLE_DEMO=true is set at build time.
+export const DEMO_ACCOUNTS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO === "true";
+
+export async function loadDemoAccounts() {
+  if (!DEMO_ACCOUNTS_ENABLED) return [];
+  const { demoAccounts } = await import("../../../data/mockDb.js");
+  return demoAccounts;
+}
 
 const LOCAL_ACCOUNTS_KEY = "skillai-local-accounts";
 const PASSWORD_ITERATIONS = 180000;
@@ -41,7 +49,8 @@ export async function registerLocalAccount({ name, email, password }) {
   }
 
   const accounts = readLocalAccounts();
-  const emailExists = skillAIUsers.some((user) => user.email.toLowerCase() === normalizedEmail)
+  const demoAccounts = await loadDemoAccounts();
+  const emailExists = demoAccounts.some((user) => user.email.toLowerCase() === normalizedEmail)
     || accounts.some((user) => user.email === normalizedEmail);
   if (emailExists) throw new Error("An account with this email already exists. Please sign in instead.");
 
@@ -60,7 +69,7 @@ export async function registerLocalAccount({ name, email, password }) {
 
 export async function authenticateLocalAccount(email, password) {
   const normalizedEmail = email.trim().toLowerCase();
-  const demoAccount = skillAIUsers.find(
+  const demoAccount = (await loadDemoAccounts()).find(
     (user) => user.email.toLowerCase() === normalizedEmail && user.password === password,
   );
   if (demoAccount) {
@@ -78,4 +87,3 @@ export async function authenticateLocalAccount(email, password) {
   return { id, name, email: normalizedEmail, role };
 }
 
-export { demoCredentials };

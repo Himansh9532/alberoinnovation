@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/prerender-seo.js",
     "test": "node --test src/services/*.test.js src/features/*/services/*.test.js",
-    "preview": "vite preview",
-    "generate:avatars": "node scripts/generate-interviewer-avatars.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "docx": "^9.9.0",

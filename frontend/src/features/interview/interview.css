@@ -1,0 +1,351 @@
+/* AI interview setup + live session. Shared practice styles live in features/practice/practice.css. */
+.iv-setup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 20px;
+}
+
+.iv-setup-aside {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.iv-setup-aside .virtual-interviewer {
+  width: 100%;
+  max-width: none;
+}
+
+.iv-aside-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+}
+
+.iv-avatar-placeholder {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.iv-upload {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+  text-align: center;
+  cursor: pointer;
+}
+
+.iv-upload:hover,
+.iv-upload:focus-within {
+  border-color: var(--accent);
+}
+
+.iv-upload.is-ready {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--success) 50%, var(--border));
+}
+
+.iv-upload small {
+  color: var(--muted);
+}
+
+.iv-upload strong {
+  overflow-wrap: anywhere;
+}
+
+.iv-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.iv-resume-status {
+  margin: -8px 0 0;
+  font-size: 0.9rem;
+}
+
+.iv-resume-status.tone-ready {
+  color: var(--success);
+}
+
+.iv-resume-status.tone-error {
+  color: var(--danger);
+}
+
+.iv-resume-status.tone-info {
+  color: var(--muted);
+}
+
+.iv-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.iv-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.iv-choice:hover {
+  border-color: var(--accent);
+}
+
+.iv-choice.selected {
+  border-color: var(--accent);
+  background: var(--nav-active-bg);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.iv-choice:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.iv-choice input {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.iv-choice > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.iv-choice strong {
+  font-size: 0.95rem;
+}
+
+.iv-choice small {
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.iv-interviewer-choice {
+  align-items: center;
+}
+
+.iv-interviewer-choice input {
+  margin-top: 0;
+}
+
+.iv-avatar-initials {
+  display: grid;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--label);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.iv-duration-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iv-duration-options button {
+  min-height: 40px;
+  min-width: 72px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iv-duration-options button.selected {
+  border-color: var(--accent);
+  background: var(--nav-active-bg);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Live session */
+.iv-session-field {
+  flex: 1 1 160px;
+  text-align: center;
+}
+
+.iv-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.iv-timer.urgent {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.iv-live-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  align-items: start;
+  gap: 20px;
+}
+
+.iv-live-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Desktop: video first, then the question. Mobile reorders so the question leads. */
+.iv-call {
+  order: 1;
+  min-width: 0;
+}
+
+.iv-question-card {
+  order: 2;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.iv-question-card h1 {
+  margin-top: 6px;
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.iv-answer {
+  order: 3;
+}
+
+.iv-live-main > .practice-notice {
+  order: 4;
+}
+
+.iv-answer-actions {
+  order: 5;
+}
+
+.iv-session-side {
+  display: grid;
+  gap: 12px;
+}
+
+.iv-audio-player {
+  width: 100%;
+}
+
+/* Video tile clean-ups (shared global classes, scoped to this feature). */
+.iv-session .interviewer-nameplate,
+.iv-setup-aside .interviewer-nameplate {
+  max-width: calc(100% - 150px);
+}
+
+.iv-session .interviewer-name,
+.iv-session .interviewer-role,
+.iv-setup-aside .interviewer-name,
+.iv-setup-aside .interviewer-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .iv-setup-layout,
+  .iv-live-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .iv-setup-aside {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .iv-question-card {
+    order: 0;
+  }
+
+  .iv-session-side .practice-panel {
+    display: none;
+  }
+
+  .iv-session-field {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+/* Readable video-tile badges and toolbar (global styles assume a dark call room). */
+.practice-page .video-call-topline .interviewer-online,
+.practice-page .video-call-topline .video-call-mode {
+  color: #fff;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.iv-call .call-toolbar-status {
+  color: var(--muted);
+}
+
+.iv-call .call-participant {
+  min-height: 0;
+}
+
+.iv-call .camera-permission-notice {
+  margin: 0;
+  padding: 0 6px 4px;
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.iv-interviewer-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}

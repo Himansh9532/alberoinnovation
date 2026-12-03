@@ -1,45 +1,20 @@
-const SECTION_ALIASES = new Map([
-  ["summary", "summary"],
-  ["professional summary", "summary"],
-  ["profile", "summary"],
-  ["experience", "experience"],
-  ["work experience", "experience"],
-  ["professional experience", "experience"],
-  ["employment history", "experience"],
-  ["education", "education"],
-  ["academic background", "education"],
-  ["projects", "projects"],
-  ["personal projects", "projects"],
-  ["selected projects", "projects"],
-  ["skills", "skills"],
-  ["technical skills", "skills"],
-  ["core skills", "skills"],
-  ["core competencies", "skills"],
-  ["certifications", "certifications"],
-  ["professional certificates", "certifications"],
-  ["certificates", "certifications"],
-  ["achievements", "achievements"],
-  ["awards", "achievements"],
-  ["publications", "publications"],
-  ["research publications", "publications"],
-  ["internships", "internships"],
-  ["training", "training"],
-  ["languages", "languages"],
-]);
+import { SECTION_BY_ID } from "./builder-sections.js";
 
-const STANDARD_SECTIONS = new Set([
-  "summary",
-  "experience",
-  "education",
-  "projects",
-  "skills",
-  "certifications",
-  "achievements",
-  "publications",
-  "internships",
-  "training",
-  "languages",
-]);
+const SECTION_ALIASES = new Map(Object.entries({
+  summary: ["summary", "professional summary", "career summary", "profile", "profile summary", "professional profile", "objective", "career objective", "about me", "about"],
+  experience: ["experience", "work experience", "professional experience", "employment history", "employment", "work history", "relevant experience"],
+  internships: ["internships", "internship", "internship experience", "industrial training", "summer internship"],
+  education: ["education", "academic background", "educational background", "educational qualification", "educational qualifications", "academic qualifications", "academics", "academic details", "qualifications"],
+  projects: ["projects", "project", "personal projects", "selected projects", "academic projects", "key projects", "major projects", "project experience"],
+  skills: ["skills", "technical skills", "key skills", "core skills", "core competencies", "skill set", "skillset", "skills and tools", "skills & tools", "tech stack"],
+  certifications: ["certifications", "certification", "professional certificates", "professional certifications", "certificates", "courses", "courses and certifications", "licenses and certifications"],
+  achievements: ["achievements", "awards", "honors", "honours", "accomplishments", "awards and achievements", "achievements and awards", "scholarships"],
+  responsibilities: ["positions of responsibility", "position of responsibility", "leadership", "leadership experience", "por"],
+  activities: ["extracurricular activities", "extra curricular activities", "extra-curricular activities", "extracurriculars", "co-curricular activities", "hackathons", "hackathons and competitions", "activities", "volunteering", "volunteer experience"],
+  publications: ["publications", "research publications", "papers"],
+  training: ["training", "trainings"],
+  languages: ["languages", "languages known", "language proficiency"],
+}).flatMap(([key, aliases]) => aliases.map((alias) => [alias, key])));
 
 function cleanInlineMarkdown(value) {
   return value
@@ -55,14 +30,19 @@ function normalizeHeading(value) {
     .replace(/^\s*#+\s*/, "")
     .replace(/\s*#+\s*$/, "")
     .replace(/[:：]+$/, "")
+    .replace(/\s+&\s+/g, " & ")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
 }
 
-function isPlainTextHeading(line) {
+function isAllCapsLine(line) {
   const value = cleanInlineMarkdown(line).replace(/[:：]+$/, "").trim();
-  return value.length > 0 && value.length <= 55 && value === value.toUpperCase();
+  return value.length > 1
+    && value.length <= 55
+    && /[A-Z]/.test(value)
+    && value === value.toUpperCase()
+    && !/[@|]|\d{3,}|https?:|www\./i.test(value);
 }
 
 function normalizeLink(value) {
@@ -76,7 +56,7 @@ function extractContactValue(text, label, pattern) {
 }
 
 function extractPhone(text) {
-  const labeled = text.match(/(?:^|\n)\s*(?:phone|mobile|tel(?:ephone)?)\s*:\s*([^\n]+)/i)?.[1];
+  const labeled = text.match(/(?:^|\n|\|)\s*(?:phone|mobile|tel(?:ephone)?)\s*:\s*([^\n|]+)/i)?.[1];
   const candidates = labeled ? [labeled] : text.match(/\+?\d[\d\s().-]{6,}\d/g) || [];
   for (const candidate of candidates) {
     const digits = candidate.replace(/\D/g, "");
@@ -86,10 +66,17 @@ function extractPhone(text) {
 }
 
 function sectionKeyForHeading(heading) {
-  const normalized = normalizeHeading(heading);
-  const section = SECTION_ALIASES.get(normalized);
-  return section || `custom:${cleanInlineMarkdown(heading).replace(/[:：]+$/, "").trim()}`;
+  const section = SECTION_ALIASES.get(normalizeHeading(heading));
+  return section || `custom:${toTitleCase(cleanInlineMarkdown(heading).replace(/[:：]+$/, "").trim())}`;
 }
+
+function toTitleCase(value) {
+  return value === value.toUpperCase()
+    ? value.toLowerCase().replace(/\b([a-z])/g, (letter) => letter.toUpperCase())
+    : value;
+}
+
+const CONTACT_LINE = /^(?:phone|mobile|tel(?:ephone)?|email|e-mail|linkedin|github|portfolio|website)\s*:/i;
 
 export function parseResumeBuilderText(input) {
   const text = String(input || "").replace(/\r\n?/g, "\n").trim();
@@ -105,8 +92,11 @@ export function parseResumeBuilderText(input) {
     const heading = markdownHeading?.[2] || line;
     const headingLevel = markdownHeading?.[1].length || 0;
     const recognizedSection = SECTION_ALIASES.has(normalizeHeading(heading));
-    const plainHeading = !markdownHeading && (isPlainTextHeading(line) || recognizedSection);
-    if ((markdownHeading && (recognizedSection || headingLevel === 2)) || plainHeading) {
+    const preambleHasName = preamble.some((item) => cleanInlineMarkdown(item));
+    // An unknown ALL-CAPS line at the very top is the candidate's name, not a section.
+    const plainHeading = !markdownHeading && (recognizedSection || (isAllCapsLine(line) && (preambleHasName || currentSection)));
+    const markdownSection = markdownHeading && (recognizedSection || (headingLevel === 2 && (preambleHasName || currentSection)));
+    if (markdownSection || plainHeading) {
       currentSection = { key: sectionKeyForHeading(heading), label: cleanInlineMarkdown(heading).replace(/[:：]+$/, "").trim(), lines: [] };
       contentSections.push(currentSection);
       continue;
@@ -122,15 +112,18 @@ export function parseResumeBuilderText(input) {
     linkedin: /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Z0-9_-]+\/?/i,
     github: /(?:https?:\/\/)?(?:www\.)?github\.com\/[A-Z0-9_-]+\/?/i,
   };
-  const contactLines = preambleLines.filter((line) => /^(?:phone|mobile|tel(?:ephone)?|email|e-mail|linkedin|github)\s*:/i.test(line));
-  const nonContactLines = preambleLines.filter((line) => !/^(?:phone|mobile|tel(?:ephone)?|email|e-mail|linkedin|github)\s*:/i.test(line));
+  const isContactLine = (line) => CONTACT_LINE.test(line) || contactPatterns.email.test(line) || /\|/.test(line) && /\d{5,}|linkedin|github/i.test(line);
+  const contactLines = preambleLines.filter(isContactLine);
+  const nonContactLines = preambleLines.filter((line) => !isContactLine(line));
+  const contactSource = `${contactLines.join("\n")}\n${preambleText}`;
+  const rawName = nonContactLines[0]?.replace(/^#+\s*/, "").trim() || "";
   const profile = {
-    name: nonContactLines[0]?.replace(/^#+\s*/, "").trim() || "",
+    name: rawName,
     headline: nonContactLines.slice(1).join(" ").trim(),
-    phone: extractPhone(`${contactLines.join("\n")}\n${preambleText}`),
-    email: extractContactValue(`${contactLines.join("\n")}\n${preambleText}`, "e?mail", contactPatterns.email),
-    linkedin: normalizeLink(extractContactValue(`${contactLines.join("\n")}\n${preambleText}`, "linkedin", contactPatterns.linkedin)),
-    github: normalizeLink(extractContactValue(`${contactLines.join("\n")}\n${preambleText}`, "github", contactPatterns.github)),
+    phone: extractPhone(contactSource),
+    email: extractContactValue(contactSource, "e?-?mail", contactPatterns.email),
+    linkedin: normalizeLink(extractContactValue(contactSource, "linkedin", contactPatterns.linkedin)),
+    github: normalizeLink(extractContactValue(contactSource, "github", contactPatterns.github)),
   };
 
   const sections = [];
@@ -146,10 +139,24 @@ export function parseResumeBuilderText(input) {
     if (!content) continue;
     const existing = sections.find((item) => item.key === section.key);
     if (existing) existing.content = `${existing.content}\n\n${content}`;
-    else sections.push({ key: section.key, label: STANDARD_SECTIONS.has(section.key) ? section.key.charAt(0).toUpperCase() + section.key.slice(1) : section.label, content });
+    else sections.push({ key: section.key, label: SECTION_BY_ID.get(section.key)?.label || section.key.slice(7), content });
   }
 
   for (const section of sections) profile[section.key] = section.content;
   profile.experienceEntries = [];
+  profile.internshipEntries = [];
   return { profile, sections, error: "" };
+}
+
+/** Resume document model (same shape as builder-sections.buildResumeModel) from plain or Markdown text. */
+export function buildModelFromText(text) {
+  const { profile, sections } = parseResumeBuilderText(text);
+  return {
+    name: profile.name || "",
+    headline: profile.headline || "",
+    contacts: [["phone", "Phone"], ["email", "Email"], ["linkedin", "LinkedIn"], ["github", "GitHub"]]
+      .map(([key, label]) => ({ key, label, value: profile[key] || "" }))
+      .filter((item) => item.value),
+    sections: sections.map(({ key, label, content }) => ({ id: key, label, content })),
+  };
 }

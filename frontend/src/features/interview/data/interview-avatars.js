@@ -2,7 +2,6 @@ export const interviewerAvatars = [
   {
     id: "jordan",
     modelUrl: "/avatars/jordan.glb",
-    imageUrl: "/interviewers/jordan-reference.png",
     name: "Ananya Sharma",
     title: "People & culture",
     gender: "female",
@@ -20,7 +19,6 @@ export const interviewerAvatars = [
   {
     id: "maya",
     modelUrl: "/avatars/maya.glb",
-    imageUrl: "/interviewers/maya.jpg",
     name: "Meera Iyer",
     title: "Product & design",
     gender: "female",
@@ -38,7 +36,6 @@ export const interviewerAvatars = [
   {
     id: "alex",
     modelUrl: "/avatars/alex.glb",
-    imageUrl: "/interviewers/alex.jpg",
     name: "Arjun Rao",
     title: "Engineering",
     gender: "male",
@@ -56,7 +53,6 @@ export const interviewerAvatars = [
   {
     id: "amir",
     modelUrl: "/avatars/amir.glb",
-    imageUrl: "/interviewers/amir.jpg",
     name: "Kabir Khan",
     title: "Operations",
     gender: "male",
@@ -74,7 +70,6 @@ export const interviewerAvatars = [
   {
     id: "rohan",
     modelUrl: "/avatars/rohan.glb",
-    imageUrl: "/interviewers/rohan.jpg",
     name: "Dev Malhotra",
     title: "Manufacturing",
     gender: "male",

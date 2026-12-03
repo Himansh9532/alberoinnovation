@@ -57,3 +57,48 @@ test("resume validation rejects extracted text that is too short", () => {
   assert.equal(result.valid, false);
   assert.match(result.error, /not contain enough readable text/);
 });
+
+test("resume validation accepts a fresher resume with an invoice project and a transcript tool", () => {
+  const result = validateResumeText(`PRIYA SHARMA
+priya.sharma@example.com | +91 98765 43210
+
+EDUCATION
+B.Tech in Computer Science, VIT, 2021-2025, CGPA 8.4/10
+
+PROJECTS
+Smart Invoice Generator (React, Node.js)
+- Built a web app that generates GST-compliant invoices for 50+ small shops.
+Lecture Transcript Summarizer (Python)
+- Summarizes lecture transcripts for 200 students.
+
+SKILLS
+Python, JavaScript, SQL`);
+
+  assert.deepEqual(result, { valid: true, error: "" });
+});
+
+test("resume validation rejects a tax invoice even though it has one resume-like word", () => {
+  const result = validateResumeText(`TAX INVOICE
+Invoice No: 2024/118   Invoice Date: 12/04/2024
+GSTIN: 07ABCDE1234F1Z5
+Skills Development Workshop fee
+Sub-total: 5,000
+Grand Total: 5,900
+Amount Paid: 5,900`);
+
+  assert.equal(result.valid, false);
+  assert.match(result.error, /bill, receipt, or another non-resume document/);
+});
+
+test("resume validation accepts builder output with fresher section names", () => {
+  const result = validateResumeText(`Asha Verma
+Email: asha@example.com
+
+Internships
+Data Analyst Intern, Acme Analytics, Jun 2024 - Aug 2024
+
+Positions of Responsibility
+Treasurer, Coding Club — managed a ₹40,000 annual budget`);
+
+  assert.equal(result.valid, true);
+});

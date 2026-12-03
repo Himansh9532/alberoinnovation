@@ -7,8 +7,8 @@ import {
   analyzeResumeText,
   detectContactDetails,
   detectResumeSections,
-  extractPdfResumeText,
 } from "./resume-analysis.js";
+import { extractPdfResumeText } from "./pdf-layout.js";
 
 const actionResume = `Alex Kumar
 alex@example.com · +91 98765 43210

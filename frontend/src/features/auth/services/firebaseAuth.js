@@ -5,12 +5,11 @@ function cleanFirebaseConfigValue(value) {
 }
 
 function withAuthDomainGuidance(error) {
-  if (error?.code !== "auth/unauthorized-domain") return error;
-  const hostname = typeof window === "undefined" ? "this hostname" : window.location.hostname;
-  return Object.assign(
-    new Error(`Firebase sign-in is not enabled for "${hostname}". In Firebase Console, open Authentication → Settings → Authorized domains and add this hostname without the protocol or port.`),
-    { code: error.code },
-  );
+  if (error?.code === "auth/unauthorized-domain" && typeof window !== "undefined") {
+    // Developer hint only (console); users see a friendly message via friendlyAuthError().
+    console.warn(`Firebase sign-in is not enabled for "${window.location.hostname}". Add it under Firebase Console → Authentication → Settings → Authorized domains.`);
+  }
+  return error;
 }
 
 async function getFirebaseAuth() {
@@ -27,7 +26,8 @@ async function getFirebaseAuth() {
     .map(([key]) => key);
 
   if (missingConfig.length) {
-    throw new Error("Social sign-in is not configured yet. Add the Firebase web app settings to .env.local.");
+    console.warn("Firebase web app settings (VITE_FIREBASE_*) are missing; account sign-in features are unavailable.");
+    throw Object.assign(new Error("Sign in to use this AI feature."), { code: "AUTH_REQUIRED", configMissing: true });
   }
 
   const [firebaseApp, firebaseAuth] = await Promise.all([
@@ -61,7 +61,7 @@ export function isFirebaseConfigured() {
 function toSkillAIUser(user) {
   return {
     id: user.uid,
-    name: user.displayName || user.email?.split("@")[0] || "SkillAI learner",
+    name: user.displayName || user.email?.split("@")[0] || "Albero Recruitment AI learner",
     email: user.email || "",
     role: "Student",
     authProvider: "firebase",
@@ -95,12 +95,26 @@ export async function registerWithEmailPassword({ name, email, password }) {
   }
 }
 
+export async function sendPasswordReset(email) {
+  const [{ sendPasswordResetEmail }, auth] = await Promise.all([
+    import("firebase/auth"),
+    getFirebaseAuth(),
+  ]);
+  try {
+    await sendPasswordResetEmail(auth, email.trim());
+  } catch (error) {
+    // Do not reveal whether an account exists for this email.
+    if (error?.code === "auth/user-not-found") return;
+    throw withAuthDomainGuidance(error);
+  }
+}
+
 export async function getFirebaseIdToken() {
   const auth = await getFirebaseAuth();
   await auth.authStateReady();
   const user = auth.currentUser;
   if (!user) {
-    throw Object.assign(new Error("Please sign in to your SkillAI account to use AI paper help and plan features."), {
+    throw Object.assign(new Error("Please sign in to your Albero Recruitment AI account to use AI paper help and plan features."), {
       code: "AUTH_REQUIRED",
     });
   }

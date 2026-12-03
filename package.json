@@ -11,7 +11,6 @@
     "test": "node --test backend/src/*.test.js backend/src/modules/*/*.test.js shared/*.test.js frontend/src/services/*.test.js frontend/src/features/*/services/*.test.js",
     "preview": "npm --prefix frontend run preview",
     "start:api": "npm --prefix backend start",
-    "start:api:local": "npm --prefix backend run start:local",
-    "generate:avatars": "npm --prefix frontend run generate:avatars"
+    "start:api:local": "npm --prefix backend run start:local"
   }
 }

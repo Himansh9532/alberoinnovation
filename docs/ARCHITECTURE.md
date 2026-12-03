@@ -2,7 +2,7 @@
 
 ## Overview
 
-SkillAI is a JavaScript application with a React/Vite browser client and a Node.js API. The same API handlers are exposed through a local HTTP server and an AWS Lambda adapter. Firebase Authentication identifies users; Firebase Admin and Firestore persist user profiles and private resume text, enforce server-side plan usage, and store billing records. A separate environment-configured administrator login provides aggregate usage metrics.
+Albero Recruitment AI is a JavaScript application with a React/Vite browser client and a Node.js API. The same API handlers are exposed through a local HTTP server and an AWS Lambda adapter. Firebase Authentication identifies users; Firebase Admin and Firestore persist user profiles and private resume text, enforce server-side plan usage, and store billing records. A separate environment-configured administrator login provides aggregate usage metrics.
 
 ```text
 Browser

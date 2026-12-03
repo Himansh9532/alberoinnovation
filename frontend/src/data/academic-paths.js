@@ -1,7 +1,7 @@
 export const academicPaths = {
   "Computer Science & IT": {
     courses: ["B.Tech / B.E. Computer Science", "BCA", "B.Sc. Computer Science", "MCA", "M.Tech / M.E. Computer Science"],
-    domains: ["Software Development", "Data Science", "Artificial Intelligence", "Cybersecurity", "Cloud & DevOps"],
+    domains: ["Software Development", "Data Science", "Artificial Intelligence", "Cybersecurity", "Cloud & DevOps", "Web Development"],
   },
   "Data Analytics": {
     courses: ["B.Sc. Data Analytics", "BCA Data Analytics", "B.Tech Data Science & Analytics", "M.Sc. Data Analytics", "MBA Business Analytics"],
@@ -33,7 +33,7 @@ export const academicPaths = {
   },
   "Business & Management": {
     courses: ["BBA", "MBA", "B.Com", "M.Com"],
-    domains: ["Marketing", "Finance", "Human Resources", "Operations", "Entrepreneurship"],
+    domains: ["Marketing", "Finance", "Human Resources", "Operations", "Entrepreneurship", "Business Analysis", "Digital Marketing", "Sales & Business Development", "Banking & Financial Services"],
   },
   Healthcare: {
     courses: ["B.Sc. Nursing", "Bachelor of Public Health", "Bachelor of Physiotherapy", "Master of Public Health"],
@@ -41,11 +41,11 @@ export const academicPaths = {
   },
   Pharmacy: {
     courses: ["D.Pharm", "B.Pharm", "Pharm.D", "M.Pharm"],
-    domains: ["Clinical Pharmacy", "Pharmaceutical Industry", "Pharmacology", "Quality Assurance", "Community Pharmacy"],
+    domains: ["Clinical Pharmacy", "Pharmaceutical Industry", "Pharmacology", "Quality Assurance", "Community Pharmacy", "Clinical Research", "Pharmacovigilance"],
   },
   Agriculture: {
     courses: ["B.Sc. Agriculture", "B.Tech Agricultural Engineering", "M.Sc. Agriculture", "MBA Agribusiness"],
-    domains: ["Agronomy", "Horticulture", "Agribusiness", "Soil & Water", "Agricultural Technology"],
+    domains: ["Agronomy", "Horticulture", "Agribusiness", "Soil & Water", "Agricultural Technology", "Remote Sensing & GIS"],
   },
   "Design & Creative Arts": {
     courses: ["Bachelor of Design", "BFA", "Bachelor of Animation", "Master of Design"],
@@ -53,7 +53,7 @@ export const academicPaths = {
   },
   "Education & Humanities": {
     courses: ["BA", "MA", "B.Ed.", "M.Ed."],
-    domains: ["Teaching & Learning", "Languages", "Social Sciences", "History & Culture", "Public Policy"],
+    domains: ["Teaching & Learning", "Languages", "Social Sciences", "History & Culture", "Public Policy", "Instructional Design", "Content Writing", "Counselling & Student Services"],
   },
   Law: {
     courses: ["BA LL.B.", "BBA LL.B.", "LL.B.", "LL.M."],

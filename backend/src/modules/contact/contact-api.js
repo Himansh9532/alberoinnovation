@@ -36,9 +36,8 @@ function readRequestBody(body) {
 }
 
 function getClientAddress(request) {
-  return request.socket?.remoteAddress
-    || request.requestContext?.http?.sourceIp
-    || "unknown";
+  // remoteAddress is set by lambda.js / http-server.js (see middleware/client-address.js).
+  return request.socket?.remoteAddress || "unknown";
 }
 
 function isRateLimited(address) {

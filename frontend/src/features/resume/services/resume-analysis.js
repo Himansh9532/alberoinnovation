@@ -2,8 +2,8 @@ export const SECTION_HEADINGS = {
   summary: ["summary", "professional summary", "career summary", "profile", "profile summary", "professional profile", "objective", "career objective", "about"],
   experience: ["experience", "work experience", "professional experience", "employment", "employment history", "work history"],
   education: ["education", "academic", "academic background", "educational background"],
-  projects: ["projects", "project", "personal projects", "selected projects"],
-  skills: ["skills", "technical skills", "core skills", "core competencies", "competencies"],
+  projects: ["projects", "project", "personal projects", "selected projects", "academic projects", "key projects"],
+  skills: ["skills", "technical skills", "key skills", "core skills", "core competencies", "competencies"],
   certifications: ["certifications", "certificates", "professional certificates", "professional certifications", "professional certificate"],
   achievements: ["achievements", "awards", "honors", "honours"],
   publications: ["publications", "papers", "research publications", "selected publications"],
@@ -39,6 +39,13 @@ export function normalizeResumeText(text) {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** Known heading, or a short ALL-CAPS line such as "INTERNSHIPS" / "POSITIONS OF RESPONSIBILITY". */
+export function isLikelySectionHeading(line, normalizedLine = normalizeHeading(line)) {
+  if (Object.values(SECTION_HEADINGS).flat().includes(normalizedLine)) return true;
+  const trimmed = String(line).replace(BULLET_PREFIX, "").trim();
+  return trimmed === String(line).trim() && /^[A-Z][A-Z &/-]{3,40}$/.test(trimmed) && trimmed.split(/\s+/).length <= 5;
 }
 
 export function normalizeHeading(line) {
@@ -105,7 +112,7 @@ function collectBullets(text) {
     }
 
     const normalizedLine = normalizeHeading(line);
-    const isHeading = Object.values(SECTION_HEADINGS).flat().includes(normalizedLine);
+    const isHeading = isLikelySectionHeading(line, normalizedLine);
     if (current && !previousWasBlank && !isHeading && (/^\s/.test(rawLine) || /[-\u00AD]$/.test(current))) {
       current = `${current.replace(/[-\u00AD]$/, "")} ${line}`.replace(/\s+/g, " ").trim();
       bullets[bullets.length - 1] = current;
@@ -243,120 +250,4 @@ export function analyzeResumeText(sourceText, extraction = {}) {
   };
 }
 
-function groupPdfTextItems(items, pageWidth) {
-  const spans = items
-    .filter((item) => typeof item.str === "string" && item.str.trim())
-    .map((item) => ({
-      text: item.str.replace(/\s+/g, " ").trim(),
-      x: item.transform?.[4] || 0,
-      y: item.transform?.[5] || 0,
-      width: item.width || 0,
-      fontSize: Math.abs(item.transform?.[3] || item.height || 10),
-    }))
-    .sort((first, second) => second.y - first.y || first.x - second.x);
-  const rows = [];
-
-  for (const span of spans) {
-    const tolerance = Math.max(1.5, span.fontSize * 0.22);
-    let row = rows.find((candidate) => Math.abs(candidate.y - span.y) <= tolerance);
-    if (!row) {
-      row = { y: span.y, spans: [] };
-      rows.push(row);
-    }
-    row.spans.push(span);
-  }
-  const lineFragments = rows
-    .sort((first, second) => second.y - first.y)
-    .flatMap((row) => {
-      row.spans.sort((first, second) => first.x - second.x);
-      const fragments = [];
-      let spansInFragment = [];
-      let previous = null;
-      for (const span of row.spans) {
-        const gap = previous ? span.x - (previous.x + previous.width) : 0;
-        if (spansInFragment.length && gap > pageWidth * 0.22) {
-          fragments.push(spansInFragment);
-          spansInFragment = [];
-          previous = null;
-        }
-        spansInFragment.push(span);
-        previous = span;
-      }
-      if (spansInFragment.length) fragments.push(spansInFragment);
-      return fragments.map((fragment) => {
-        let line = "";
-        let previousSpan = null;
-        for (const span of fragment) {
-          const gap = previousSpan ? span.x - (previousSpan.x + previousSpan.width) : 0;
-          if (line && gap > Math.max(1, span.fontSize * 0.12) && !line.endsWith(" ")) line += " ";
-          line += span.text;
-          previousSpan = span;
-        }
-        return {
-          text: line.replace(/\s+/g, " ").trim(),
-          x: fragment[0]?.x || 0,
-          y: row.y,
-        };
-      });
-    })
-    .sort((first, second) => second.y - first.y || first.x - second.x);
-  return lineFragments
-    .filter((row) => row.text);
-}
-
-function joinWrappedPdfLines(rows) {
-  const output = [];
-  let previousBullet = null;
-  for (const row of rows) {
-    const line = row.text;
-    if (BULLET_PREFIX.test(line)) {
-      output.push(line);
-      const match = line.match(BULLET_PREFIX);
-      previousBullet = { outputIndex: output.length - 1, textStart: row.x + (match?.[0].length || 0) * 4 };
-      continue;
-    }
-    const normalizedLine = normalizeHeading(line);
-    const isHeading = Object.values(SECTION_HEADINGS).flat().includes(normalizedLine);
-    if (previousBullet && !isHeading && Math.abs(row.x - previousBullet.textStart) <= 32) {
-      output[previousBullet.outputIndex] = `${output[previousBullet.outputIndex]} ${line}`.replace(/\s+/g, " ").trim();
-    } else {
-      output.push(line);
-      previousBullet = null;
-    }
-  }
-  return output.join("\n");
-}
-
-export async function extractPdfResumeText(pdfDocument) {
-  const pages = [];
-  let totalTextItems = 0;
-  for (let number = 1; number <= pdfDocument.numPages; number += 1) {
-    const page = await pdfDocument.getPage(number);
-    const content = await page.getTextContent({ includeMarkedContent: false });
-    totalTextItems += content.items.length;
-    const pageWidth = Math.abs(page.view?.[2] - page.view?.[0]) || 612;
-    pages.push(joinWrappedPdfLines(groupPdfTextItems(content.items, pageWidth)));
-  }
-  const text = normalizeResumeText(pages.join("\n\n"));
-  if (!text) {
-    return {
-      text,
-      extraction: { requiresOcr: true, warning: "This PDF has no selectable text. It may be scanned; OCR is required before analysis." },
-    };
-  }
-  const emptyPage = pages.some((page) => page.length === 0);
-  const warning = emptyPage
-    ? "One or more PDF pages have no selectable text. They may be scanned; OCR is required for complete analysis."
-    : text.length < 300
-      ? "Only a small amount of selectable text was found. This PDF may be scanned or incompletely extracted; check the source before relying on analysis."
-      : "";
-  return {
-    text,
-    extraction: {
-      pageCount: pdfDocument.numPages,
-      textItemCount: totalTextItems,
-      requiresOcr: emptyPage,
-      warning,
-    },
-  };
-}
+// PDF layout and extraction live in ./pdf-layout.js.

@@ -1,6 +1,6 @@
-# SkillAI
+# Albero Recruitment AI
 
-A React and Vite platform for online skill assessments, AI interview practice, career guidance, research discovery, and resume tools.
+A React and Vite platform that helps students and freshers in India get job-ready: a free ATS resume checker, an ATS-friendly resume builder, AI interview practice, skill assessments, career exploration, and research discovery.
 
 ## Local development
 
@@ -10,6 +10,27 @@ npm install --prefix backend
 ```
 
 Copy `frontend/.env.example` to `frontend/.env.local` and set the Firebase web app values. Copy `frontend/.env.development.example` to `frontend/.env.development.local`. Copy `backend/.env.example` to `backend/.env` and set the backend credentials.
+
+Optional flags:
+
+| Variable | Where | Effect |
+| --- | --- | --- |
+| `VITE_ENABLE_DEMO=true` | frontend build env | Includes the demo accounts (student@skillai.com / SkillAI@123) in a production build. Demo accounts are always available in `vite` dev mode and never bundled otherwise. |
+| `PRACTICE_TOKEN_SECRET` | backend env / Secrets Manager | Key for the encrypted assessment answer-key tokens. Optional: falls back to a key derived from `GEMINI_API_KEY`, but then rotating the Gemini key invalidates in-progress assessments. To use it on AWS, add the key to the `albero-innovation/backend` secret first, then reference it in `template.yaml`. |
+| `TRUST_PROXY=true` | backend env (Node server only) | Reads the client IP from the last `X-Forwarded-For` entry for rate limiting. Set it only when the Node server runs behind exactly one reverse proxy. Lambda uses the API Gateway source IP automatically. |
+
+## ATS resume checker
+
+`/ats-checker` is a free, public page that scores a resume against a job description. It runs entirely in the browser: files are parsed locally (`frontend/src/features/resume/services/resume-extract.js`) and scored by the dependency-free engine in `shared/ats/` (`ats-engine.js`, `skills-taxonomy.js`, tests in `ats-engine.test.js`).
+
+The engine models how ATS keyword filters and recruiter searches rank resumes. Vendors do not publish their algorithms, so the score is an itemised estimate:
+
+- **Hard skills (35)** — JD skills classified as required / important / preferred from the JD's sections and wording; company boilerplate is ignored. Related skills (MySQL for PostgreSQL) earn partial credit.
+- **Job title (10), experience (10), education & eligibility (10)** — exact title match; years computed from dated roles (internships included); degree level/field, CGPA, percentage, batch and certifications.
+- **Soft skills & other JD terms (10), skills proven in context (5)** — skills shown in experience/projects count more than skills only listed.
+- **Parseability (12), content quality (8)** — layout risks (columns, tables, images, icons), date formats, contact details, standard headings, action verbs, quantified results, India-specific clutter (DOB, declaration).
+
+Knock-outs (missing degree, CGPA/batch below cut-off, unreadable file) cap the score. Without a JD the engine returns a general ATS-readiness score. The same engine files are vendored into the Albero Academy site; keep both copies identical.
 
 ## Repository structure
 
@@ -107,7 +128,7 @@ The frontend includes page-specific titles and descriptions, canonical URLs, str
 
 ## Google, Microsoft, and Apple sign-in
 
-The login and registration pages support Firebase Authentication pop-up sign-in with Google, Microsoft, and Apple. After any successful sign-in or registration, SkillAI asks the user to acknowledge how account data and text submitted to AI features are processed before opening the requested page. Copy the Firebase web app settings into `frontend/.env.local` using the `VITE_FIREBASE_*` variables in `frontend/.env.example`, then enable each provider in Firebase Console under **Authentication → Sign-in method**. Add the local and production website domains under **Authentication → Settings → Authorized domains**. Microsoft and Apple also require their respective OAuth application credentials to be configured in Firebase Console.
+The login and registration pages support Firebase Authentication pop-up sign-in with Google, Microsoft, and Apple. After any successful sign-in or registration, Albero Recruitment AI asks the user to acknowledge how account data and text submitted to AI features are processed before opening the requested page. Copy the Firebase web app settings into `frontend/.env.local` using the `VITE_FIREBASE_*` variables in `frontend/.env.example`, then enable each provider in Firebase Console under **Authentication → Sign-in method**. Add the local and production website domains under **Authentication → Settings → Authorized domains**. Microsoft and Apple also require their respective OAuth application credentials to be configured in Firebase Console.
 
 The Firebase web app config is intended for browser use. Email/password and social authentication use Firebase when these values are configured. Demo/local accounts are for UI preview only; they cannot access server-verified plan limits or checkout.
 
@@ -139,7 +160,7 @@ Resume dashboard metrics are counts taken from extracted text (such as words, de
 
 Job Match fetches public listings from Arbeitnow, Remote OK, and Jobicy without API credentials, plus India listings from Adzuna. To enable Adzuna, register for an app ID and key at [Adzuna Developer](https://developer.adzuna.com/), then set `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as server-only environment variables in `backend/.env` for local development or in the deployed API environment. Never use a `VITE_` prefix or commit real credentials. Adzuna searches the India market by city/country when selected, or across India when no location is selected. User keywords and resume text are matched in the browser and are not sent to Adzuna; a selected location is sent only to Adzuna for geographic filtering. Jobicy is queried for APAC-eligible remote listings, so an India search can also include APAC-eligible and worldwide remote jobs; this does not guarantee an employer will hire in India. Listings are limited to what the feeds provide, not the entire job market; location, eligibility, availability, and application status must be confirmed on each original listing. Public-feed responses are cached in memory for one hour; Adzuna results are cached on the server for ten minutes. Each result links to its source listing, feed homepages are credited, and partial feed failures are shown alongside available results.
 
-The interview setup offers five locally generated 3D interviewer avatars (three male and two female); only the selected GLB model is loaded and cached. During browser text-to-speech playback, word-boundary vowel cues animate the avatar's mouth blendshape alongside idle head/eye motion. The live interview uses a split-screen call layout and automatically requests camera access when the interview session starts; candidates can turn the camera off with the in-call control. The camera feed stays local, is not sent to Gemini, and its stream is stopped when the session ends. Regenerate the optimized GLB files with `npm run generate:avatars`.
+The interview setup offers five locally generated 3D interviewer avatars (three male and two female); only the selected GLB model is loaded and cached. During browser text-to-speech playback, word-boundary vowel cues animate the avatar's mouth blendshape alongside idle head/eye motion. The live interview uses a split-screen call layout and automatically requests camera access when the interview session starts; candidates can turn the camera off with the in-call control. The camera feed stays local, is not sent to Gemini, and its stream is stopped when the session ends.
 
 ## Production build
 

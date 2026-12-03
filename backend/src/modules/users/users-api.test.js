@@ -21,7 +21,7 @@ test("user profile endpoint requires a Firebase ID token", async () => {
 
   assert.equal(response.statusCode, 401);
   assert.deepEqual(JSON.parse(response.body), {
-    error: "Sign in with your SkillAI account to use plans and AI practice.",
+    error: "Sign in with your Albero Recruitment AI account to use plans and AI practice.",
     code: "AUTH_REQUIRED",
   });
 });

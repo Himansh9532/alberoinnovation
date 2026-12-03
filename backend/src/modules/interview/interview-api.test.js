@@ -63,7 +63,7 @@ test("interview validation accepts text values with surrounding whitespace", asy
   }, response);
 
   assert.equal(response.statusCode, 503);
-  assert.match(JSON.parse(response.body).error, /AI question generation is not configured yet|The configured agent model name is invalid/);
+  assert.match(JSON.parse(response.body).error, /AI practice is temporarily unavailable/);
 });
 
 test("interview rate limits use the adapter's source address instead of a forwarded client header", async () => {

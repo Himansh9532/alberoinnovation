@@ -1,0 +1,26 @@
+.contact-form-fallback {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.contact-form-fallback a,
+.contact-form-note a {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contact-form-note--error {
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+}
+
+.contact-form-note--success {
+  padding: 10px 12px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius);
+  color: var(--success);
+}

@@ -86,3 +86,31 @@ test("admin login attempts expire after the advertised 15-minute window", async 
     else process.env.ADMIN_SESSION_SECRET = original.sessionSecret;
   }
 });
+
+test("admin login lockout is keyed per client address", async () => {
+  const original = {
+    username: process.env.ADMIN_USERNAME,
+    passwordHash: process.env.ADMIN_PASSWORD_HASH,
+    sessionSecret: process.env.ADMIN_SESSION_SECRET,
+  };
+  process.env.ADMIN_USERNAME = "test-admin";
+  process.env.ADMIN_PASSWORD_HASH = "configured";
+  process.env.ADMIN_SESSION_SECRET = "test-admin-session-secret-long-enough";
+  const attempt = async (remoteAddress) => {
+    const response = createResponse();
+    await handleAdminLogin({ method: "POST", headers: {}, socket: { remoteAddress }, body: { username: "wrong", password: "" } }, response);
+    return response.statusCode;
+  };
+  try {
+    for (let index = 0; index < 5; index += 1) assert.equal(await attempt("lockout-a"), 401);
+    assert.equal(await attempt("lockout-a"), 429);
+    assert.equal(await attempt("lockout-b"), 401);
+  } finally {
+    if (original.username === undefined) delete process.env.ADMIN_USERNAME;
+    else process.env.ADMIN_USERNAME = original.username;
+    if (original.passwordHash === undefined) delete process.env.ADMIN_PASSWORD_HASH;
+    else process.env.ADMIN_PASSWORD_HASH = original.passwordHash;
+    if (original.sessionSecret === undefined) delete process.env.ADMIN_SESSION_SECRET;
+    else process.env.ADMIN_SESSION_SECRET = original.sessionSecret;
+  }
+});

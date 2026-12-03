@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, LockKeyhole, LogOut, RefreshCw, Users } from "lucide-react";
 import { apiUrl } from "../../services/api-client.js";
 import { createAdminCsv } from "./services/admin-export.js";
+import { readJsonResponse } from "../auth/services/http-response.js";
 
 const ADMIN_TOKEN_KEY = "skillai-admin-session";
 
@@ -12,14 +13,25 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+const ADMIN_UNAVAILABLE = "Admin service unavailable. Check that the API is running and try again.";
+
 async function readResponse(response) {
-  const result = await response.json();
+  const result = await readJsonResponse(response);
+  if (!result) throw Object.assign(new Error(ADMIN_UNAVAILABLE), { code: "ADMIN_UNAVAILABLE" });
   if (!response.ok) {
     throw Object.assign(new Error(result.error || "The request could not be completed."), {
       code: result.code,
     });
   }
   return result;
+}
+
+async function adminFetch(path, options) {
+  try {
+    return await fetch(apiUrl(path), options);
+  } catch {
+    throw Object.assign(new Error(ADMIN_UNAVAILABLE), { code: "ADMIN_UNAVAILABLE" });
+  }
 }
 
 export default function AdminPage() {
@@ -34,7 +46,7 @@ export default function AdminPage() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch(apiUrl("/api/admin/stats"), {
+      const response = await adminFetch("/api/admin/stats", {
         headers: { Accept: "application/json", Authorization: `Bearer ${sessionToken}` },
       });
       const data = await readResponse(response);
@@ -42,6 +54,7 @@ export default function AdminPage() {
     } catch (loadError) {
       setError(loadError.message || "Admin data could not be loaded.");
       if (loadError.code === "ADMIN_AUTH_REQUIRED") {
+        setStats(null);
         window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
         setToken("");
       }
@@ -59,7 +72,7 @@ export default function AdminPage() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch(apiUrl("/api/admin/login"), {
+      const response = await adminFetch("/api/admin/login", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -87,7 +100,7 @@ export default function AdminPage() {
     const blobUrl = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = blobUrl;
-    link.download = `skillai-admin-data-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `albero-admin-data-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(blobUrl);
   };
@@ -101,15 +114,15 @@ export default function AdminPage() {
           <h1>Admin login</h1>
           <p>Sign in with your separately configured administrator account.</p>
           <form className="auth-form" onSubmit={handleLogin}>
-            <label className="field">
+            <label className="field" htmlFor="admin-username">
               <span>Username</span>
-              <input className="auth-input" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required />
+              <input id="admin-username" className="auth-input" aria-describedby={error ? "admin-error" : undefined} autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required />
             </label>
-            <label className="field">
+            <label className="field" htmlFor="admin-password">
               <span>Password</span>
-              <input className="auth-input" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <input id="admin-password" className="auth-input" aria-describedby={error ? "admin-error" : undefined} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
             </label>
-            {error && <div className="auth-error" role="alert">{error}</div>}
+            {error && <div id="admin-error" className="auth-error" role="alert">{error}</div>}
             <button className="primary-button auth-submit" type="submit" disabled={isLoading}>
               {isLoading ? "Signing in..." : "Sign in"} <LockKeyhole size={16} />
             </button>
@@ -118,7 +131,7 @@ export default function AdminPage() {
       ) : (
         <div className="admin-content">
           <header className="admin-header">
-            <div><p className="eyebrow">SkillAI overview</p><h1>Admin dashboard</h1><p>Account activity and stored resume text size. Resume contents are not shown here.</p></div>
+            <div><p className="eyebrow">Albero Recruitment AI overview</p><h1>Admin dashboard</h1><p>Account activity and stored resume text size. Resume contents are not shown here.</p></div>
             <div className="admin-actions">
               {stats && <button className="secondary-button" type="button" onClick={handleExport}><Download size={16} /> Download Excel (CSV)</button>}
               <button className="secondary-button" type="button" onClick={() => void loadStats(token)} disabled={isLoading}><RefreshCw size={16} /> Refresh</button>

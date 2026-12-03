@@ -1,25 +1,85 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { WorkspaceContext } from "./workspace-context.js";
+import { preloadResumeIntelligence } from "../../features/resume/preload.js";
+import {
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_WIDTH_KEY,
+  clampSidebarWidth,
+} from "../../features/marketing/services/workspace-nav.js";
+
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function readStoredWidth() {
+  try {
+    return clampSidebarWidth(window.localStorage.getItem(SIDEBAR_WIDTH_KEY));
+  } catch {
+    return clampSidebarWidth(null);
+  }
+}
 
 export function AppShell({ sidebar, children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(256);
+  const [sidebarWidth, setSidebarWidth] = useState(readStoredWidth);
   const [isResizing, setIsResizing] = useState(false);
   const resizeStart = useRef(null);
+  const toggleRef = useRef(null);
+  const sidebarRef = useRef(null);
   const location = useLocation();
+
+  const closeDrawer = useCallback((returnFocus = true) => {
+    setDrawerOpen(false);
+    if (returnFocus) toggleRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
+    if (isResizing) return;
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+    } catch {
+      // Storage can be unavailable (private mode); the width is simply not remembered.
+    }
+  }, [sidebarWidth, isResizing]);
+
+  // Mobile drawer: focus the first link, trap Tab inside, close on Escape.
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const panel = sidebarRef.current;
+    panel?.querySelector(FOCUSABLE)?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDrawer();
+        return;
+      }
+      if (event.key !== "Tab" || !panel) return;
+      const focusable = [toggleRef.current, ...panel.querySelectorAll(FOCUSABLE)].filter(Boolean);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, closeDrawer]);
+
+  useEffect(() => {
     if (!isResizing) return undefined;
 
     const handlePointerMove = (event) => {
       if (event.pointerId !== resizeStart.current?.pointerId) return;
-      const nextWidth = resizeStart.current.width + event.clientX - resizeStart.current.x;
-      setSidebarWidth(Math.min(400, Math.max(200, nextWidth)));
+      setSidebarWidth(clampSidebarWidth(resizeStart.current.width + event.clientX - resizeStart.current.x));
     };
     const stopResizing = (event) => {
       if (event.pointerId !== resizeStart.current?.pointerId) return;
@@ -40,103 +100,101 @@ export function AppShell({ sidebar, children }) {
   const startResizing = (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
-    resizeStart.current = {
-      x: event.clientX,
-      width: sidebarWidth,
-      pointerId: event.pointerId,
-    };
+    resizeStart.current = { x: event.clientX, width: sidebarWidth, pointerId: event.pointerId };
     setIsResizing(true);
   };
 
   const handleResizeKeyDown = (event) => {
     const adjustment = event.shiftKey ? 32 : 12;
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setSidebarWidth((width) => Math.max(200, width - adjustment));
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setSidebarWidth((width) => Math.min(400, width + adjustment));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setSidebarWidth(200);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setSidebarWidth(400);
-    }
+    const next = {
+      ArrowLeft: sidebarWidth - adjustment,
+      ArrowRight: sidebarWidth + adjustment,
+      Home: SIDEBAR_MIN_WIDTH,
+      End: SIDEBAR_MAX_WIDTH,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setSidebarWidth(clampSidebarWidth(next));
   };
 
   return (
-    <div
-      className={`app-shell${isResizing ? " is-resizing" : ""}`}
-      style={{ "--sidebar-width": `${sidebarWidth}px` }}
-    >
-      <button
-        className="app-drawer-toggle"
-        type="button"
-        aria-label={drawerOpen ? "Close navigation" : "Open navigation"}
-        aria-expanded={drawerOpen}
-        aria-controls="app-sidebar"
-        onClick={() => setDrawerOpen((open) => !open)}
+    <WorkspaceContext.Provider value>
+      <div
+        className={`app-shell${isResizing ? " is-resizing" : ""}${drawerOpen ? " drawer-open" : ""}`}
+        style={{ "--sidebar-width": `${sidebarWidth}px` }}
       >
-        {drawerOpen ? <X size={20} /> : <Menu size={20} />}
-      </button>
-      {drawerOpen && (
         <button
-          className="app-sidebar-backdrop"
+          ref={toggleRef}
+          className="app-drawer-toggle"
           type="button"
-          aria-label="Close navigation"
-          onClick={() => setDrawerOpen(false)}
-        />
-      )}
-      <aside id="app-sidebar" className={`app-sidebar${drawerOpen ? " is-open" : ""}`}>
-        {sidebar}
-        <div
-          className="app-sidebar-resize-handle"
-          role="separator"
-          aria-label="Resize navigation sidebar"
-          aria-orientation="vertical"
-          aria-valuemin={200}
-          aria-valuemax={400}
-          aria-valuenow={sidebarWidth}
-          tabIndex={0}
-          onPointerDown={startResizing}
-          onKeyDown={handleResizeKeyDown}
-        />
-      </aside>
-      <div className="app-shell-main">{children}</div>
-    </div>
+          aria-label={drawerOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={drawerOpen}
+          aria-controls="app-sidebar"
+          onClick={() => (drawerOpen ? closeDrawer(false) : setDrawerOpen(true))}
+        >
+          {drawerOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+        </button>
+        {drawerOpen && <div className="ws-backdrop" aria-hidden="true" onClick={() => closeDrawer()} />}
+        <aside id="app-sidebar" ref={sidebarRef} className={`app-sidebar${drawerOpen ? " is-open" : ""}`}>
+          {sidebar}
+          <div
+            className="ws-resize"
+            role="separator"
+            aria-label="Resize navigation sidebar"
+            aria-orientation="vertical"
+            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            aria-valuemax={SIDEBAR_MAX_WIDTH}
+            aria-valuenow={sidebarWidth}
+            tabIndex={0}
+            onPointerDown={startResizing}
+            onKeyDown={handleResizeKeyDown}
+          />
+        </aside>
+        <div className="ws-main">{children}</div>
+      </div>
+    </WorkspaceContext.Provider>
   );
 }
 
-export function Sidebar({ user, groups, footer, onNavigate }) {
+/**
+ * Workspace navigation. `groups` = [{ label, items: [{ label, to, icon }] }].
+ * Group names are labels (not headings) so each page's own <h1> stays its first heading.
+ */
+export function Sidebar({ groups, footer, onNavigate }) {
   return (
-    <div className="shared-sidebar">
-      <NavLink className="shared-sidebar-brand" to="/dashboard" onClick={onNavigate}>
-        <img className="shared-sidebar-logo" src="/albero-innovation-mark.svg" alt="" />
-        <span>Albero Innovation</span>
+    <div className="ws-sidebar">
+      <NavLink className="ws-brand" to="/dashboard" onClick={onNavigate}>
+        <img src="/brand/albero-mark.svg" alt="" width={34} height={28} />
+        <span>Albero Recruitment AI</span>
       </NavLink>
-      {user && <div className="shared-sidebar-user">{user.name}</div>}
-      <nav className="shared-sidebar-nav" aria-label="Workspace navigation">
-        {groups.map(({ label, items }) => (
-          <section className="shared-sidebar-group" key={label}>
-            <h2>{label}</h2>
-            <div>
-              {items.map(({ label: itemLabel, to }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === "/" || to === "/dashboard"}
-                  className={({ isActive }) => `shared-sidebar-link${isActive ? " active" : ""}`}
-                  onClick={onNavigate}
-                >
-                  {itemLabel}
-                </NavLink>
-              ))}
+      <nav className="ws-nav" aria-label="Workspace navigation">
+        {groups.map(({ label, items }) => {
+          const labelId = `ws-group-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+          return (
+            <div className="ws-group" key={label} role="group" aria-labelledby={labelId}>
+              <p className="ws-group-label" id={labelId}>{label}</p>
+              {items.map(({ label: itemLabel, to, icon: Icon }) => {
+                const preload = to.startsWith("/resume/") ? preloadResumeIntelligence : undefined;
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === "/" || to === "/dashboard" || to === "/research"}
+                    className={({ isActive }) => `ws-link${isActive ? " active" : ""}`}
+                    onClick={onNavigate}
+                    onPointerEnter={preload}
+                    onFocus={preload}
+                  >
+                    {Icon && <Icon size={17} aria-hidden="true" />}
+                    <span>{itemLabel}</span>
+                  </NavLink>
+                );
+              })}
             </div>
-          </section>
-        ))}
+          );
+        })}
       </nav>
-      {footer && <p className="shared-sidebar-note">{footer}</p>}
+      {footer && <p className="ws-note">{footer}</p>}
     </div>
   );
 }
@@ -215,6 +273,12 @@ export function Tabs({ items, value, onChange, label = "Sections" }) {
 }
 
 export function Modal({ open, title, onClose, children }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
   if (!open) return null;
   return (
     <div className="ds-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>

@@ -5,6 +5,9 @@ import { handleCors } from "../../middleware/cors.js";
 import { setBoundedMapEntry } from "../../middleware/bounded-map.js";
 import { createAdminSession, verifyAdminPassword, verifyAdminSession } from "./admin-auth.js";
 
+// Failed-login lockout keyed by client address (set by lambda.js / http-server.js via
+// middleware/client-address.js). In-memory and per instance: on Lambda each warm instance keeps its own
+// counts, so this is a best-effort brake, not a global limit. Pair it with API Gateway throttling.
 const attemptsByAddress = new Map();
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;

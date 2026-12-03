@@ -1,11 +1,12 @@
-# Albero Innovation
+# Albero Recruitment AI
 
-> SkillAI provides online skill assessments, AI interview practice, resume tools, research discovery, and career guidance.
+> Albero Recruitment AI helps students and freshers in India get job-ready: a free ATS resume checker, an ATS-friendly resume builder, AI interview practice, online skill assessments, research discovery and career guidance.
 
 ## Public pages
 
-- [Home](https://www.albero-innovation.in/): Overview of SkillAI's learning and career tools.
-- [Plans and pricing](https://www.albero-innovation.in/pricing/): Compare available SkillAI plans.
+- [Home](https://www.albero-innovation.in/): Overview of Albero Recruitment AI's learning and career tools.
+- [Free ATS resume checker](https://www.albero-innovation.in/ats-checker/): Score a resume against a job description — missing keywords, eligibility checks (experience, degree, CGPA, batch), formatting checks and a prioritised fix list. Runs in the browser.
+- [Plans and pricing](https://www.albero-innovation.in/pricing/): Compare available Albero Recruitment AI plans.
 - [Contact](https://www.albero-innovation.in/contact/): Contact the team for help, feedback, or partnership enquiries.
 - [Student resume builder](https://www.albero-innovation.in/resume-builder/): Create and export a student or early-career resume.
 - [AI interview practice](https://www.albero-innovation.in/ai-interview/): Practice role-focused and behavioral interview questions.

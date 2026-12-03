@@ -5,32 +5,41 @@ import { getFirebaseAdmin } from "../../firebase-admin.js";
 import { handleCors } from "../../middleware/cors.js";
 import { addCalendarMonths, getPlanPricePaise } from "../../../../shared/plan-pricing.js";
 
+// One interview or assessment credit covers question generation, the AI evaluation and any
+// evaluation retries for that same session (see backend/src/modules/interview/interview-api.js).
 const PLAN_LIMITS = {
   free: {
     interviews: 1,
     assessments: 1,
-    interviewEvaluations: 1,
-    assessmentEvaluations: 1,
     research: 0,
     maxAssessmentQuestions: 20,
   },
   plus: {
     interviews: 5,
     assessments: 5,
-    interviewEvaluations: 5,
-    assessmentEvaluations: 5,
     research: 10,
     maxAssessmentQuestions: 20,
   },
   pro: {
     interviews: 12,
     assessments: 12,
-    interviewEvaluations: 12,
-    assessmentEvaluations: 12,
     research: 30,
     maxAssessmentQuestions: 20,
   },
 };
+
+const USAGE_FIELDS = {
+  interviews: "interviewsUsed",
+  assessments: "assessmentsUsed",
+  research: "researchUsed",
+};
+
+const FEATURE_LABELS = {
+  interviews: ["AI mock interview", "AI mock interviews"],
+  assessments: ["skill assessment", "skill assessments"],
+  research: ["AI paper request", "AI paper requests"],
+};
+
 function sendJson(response, statusCode, payload) {
   response.statusCode = statusCode;
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -55,7 +64,7 @@ function readRequestBody(body) {
 export async function authenticateRequest(request) {
   const authorization = request.headers?.authorization || request.headers?.Authorization;
   const match = typeof authorization === "string" && authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) throw createHttpError(401, "Sign in with your SkillAI account to use plans and AI practice.", "AUTH_REQUIRED");
+  if (!match) throw createHttpError(401, "Sign in with your Albero Recruitment AI account to use plans and AI practice.", "AUTH_REQUIRED");
 
   const { auth } = getFirebaseAdmin();
   try {
@@ -116,11 +125,11 @@ export function buildPaymentReceiptEmail({ customerEmail, adminEmail, fromEmail,
     ["Plan valid through", expiryDateText],
   ];
   const text = [
-    "Thank you for your SkillAI purchase. This is your payment receipt (not a GST tax invoice).",
+    "Thank you for your Albero Recruitment AI purchase. This is your payment receipt (not a GST tax invoice).",
     "",
     ...details.map(([label, value]) => `${label}: ${value}`),
   ].join("\n");
-  const html = `<p>Thank you for your SkillAI purchase. This is your payment receipt (not a GST tax invoice).</p><table>${details
+  const html = `<p>Thank you for your Albero Recruitment AI purchase. This is your payment receipt (not a GST tax invoice).</p><table>${details
     .map(([label, value]) => `<tr><th align="left">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`)
     .join("")}</table>`;
 
@@ -132,7 +141,7 @@ export function buildPaymentReceiptEmail({ customerEmail, adminEmail, fromEmail,
     },
     Content: {
       Simple: {
-        Subject: { Data: "Your SkillAI payment receipt", Charset: "UTF-8" },
+        Subject: { Data: "Your Albero Recruitment AI payment receipt", Charset: "UTF-8" },
         Body: {
           Text: { Data: text, Charset: "UTF-8" },
           Html: { Data: html, Charset: "UTF-8" },
@@ -223,11 +232,7 @@ function normalizePlanRecord(data = {}) {
     usageMonth: month,
     interviewsUsed: data.usageMonth === month ? Math.max(0, Number(data.interviewsUsed) || 0) : 0,
     assessmentsUsed: data.usageMonth === month ? Math.max(0, Number(data.assessmentsUsed) || 0) : 0,
-    interviewEvaluationsUsed: data.usageMonth === month ? Math.max(0, Number(data.interviewEvaluationsUsed) || 0) : 0,
-    assessmentEvaluationsUsed: data.usageMonth === month ? Math.max(0, Number(data.assessmentEvaluationsUsed) || 0) : 0,
     researchUsed: data.usageMonth === month ? Math.max(0, Number(data.researchUsed) || 0) : 0,
-    freeInterviewEvaluationUsed: data.freeInterviewEvaluationUsed === true,
-    freeAssessmentEvaluationUsed: data.freeAssessmentEvaluationUsed === true,
   };
 }
 
@@ -286,57 +291,84 @@ export async function handleGetPlanUsage(request, response) {
   }
 }
 
-export async function consumePlanUsage(request, feature, options = {}) {
-  const usageFields = {
-    interviews: "interviewsUsed",
-    assessments: "assessmentsUsed",
-    interviewEvaluations: "interviewEvaluationsUsed",
-    assessmentEvaluations: "assessmentEvaluationsUsed",
-    research: "researchUsed",
-  };
-  const usageField = usageFields[feature];
+/**
+ * Human-readable message for an exhausted (or unavailable) plan allowance.
+ * @param {"interviews"|"assessments"|"research"} feature
+ * @param {{ plan: string, limit: number }} details
+ */
+export function describeQuotaExhausted(feature, { plan, limit }) {
+  const [singular, plural] = FEATURE_LABELS[feature] || ["AI practice session", "AI practice sessions"];
+  if (limit <= 0) {
+    return `${plural.charAt(0).toUpperCase()}${plural.slice(1)} are not included in the Free plan. Upgrade to Plus or Pro to use them.`;
+  }
+  if (plan === "free") {
+    return `You've used your free ${singular}. Upgrade to Plus or Pro to keep practising.`;
+  }
+  return `You've used all ${limit} ${limit === 1 ? singular : plural} included in your plan this month. Credits reset on the 1st of every month, or upgrade for more.`;
+}
+
+/**
+ * Pure plan check: throws an HTTP error when the feature cannot be used, otherwise returns the
+ * usage update to apply. Exported for tests.
+ */
+export function checkPlanAllowance(record, feature, options = {}) {
+  const usageField = USAGE_FIELDS[feature];
   if (!usageField) {
     throw createHttpError(400, "That practice feature is not supported.", "INVALID_FEATURE");
   }
+  const limits = PLAN_LIMITS[record.plan] || PLAN_LIMITS.free;
+  if (feature === "assessments" && Number(options.questionCount) > limits.maxAssessmentQuestions) {
+    throw createHttpError(403, `Your plan supports up to ${limits.maxAssessmentQuestions} questions per assessment.`, "ASSESSMENT_LENGTH_UNAVAILABLE");
+  }
+  if ((feature === "interviews" || feature === "assessments") && record.plan === "free" && record.freeUsed) {
+    throw createHttpError(402, "You've used the free practice session included with your account (one interview or assessment). Upgrade to Plus or Pro to keep practising.", "QUOTA_EXHAUSTED");
+  }
+  const used = record[usageField] || 0;
+  const limit = limits[feature];
+  if (used >= limit) {
+    throw createHttpError(402, describeQuotaExhausted(feature, { plan: record.plan, limit }), "QUOTA_EXHAUSTED");
+  }
+  return {
+    usageField,
+    nextUsed: used + 1,
+    freeUsed: record.plan === "free" && (feature === "interviews" || feature === "assessments") ? true : record.freeUsed,
+  };
+}
 
+async function resolveUid(request, options) {
+  if (typeof options.uid === "string" && options.uid) return options.uid;
   const { uid } = await authenticateRequest(request);
+  return uid;
+}
+
+/**
+ * Checks (without charging) that the signed-in user can start the feature. Use it before an
+ * expensive AI call, then call consumePlanUsage only once the AI output is valid.
+ * @returns {Promise<{ uid: string }>}
+ */
+export async function assertPlanUsageAvailable(request, feature, options = {}) {
+  const uid = await resolveUid(request, options);
+  const { db } = getFirebaseAdmin();
+  const snapshot = await db.collection("skillaiPlans").doc(uid).get();
+  checkPlanAllowance(normalizePlanRecord(snapshot.exists ? snapshot.data() : {}), feature, options);
+  return { uid };
+}
+
+/**
+ * Atomically charges one credit. Pass options.uid when the request was already authenticated.
+ */
+export async function consumePlanUsage(request, feature, options = {}) {
+  if (!USAGE_FIELDS[feature]) {
+    throw createHttpError(400, "That practice feature is not supported.", "INVALID_FEATURE");
+  }
+  const uid = await resolveUid(request, options);
   const { db } = getFirebaseAdmin();
   const userRef = db.collection("skillaiPlans").doc(uid);
   return db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(userRef);
     const record = normalizePlanRecord(snapshot.exists ? snapshot.data() : {});
-    const limits = PLAN_LIMITS[record.plan];
-    if (
-      record.plan === "free"
-      && ((feature === "interviewEvaluations" && record.freeInterviewEvaluationUsed)
-        || (feature === "assessmentEvaluations" && record.freeAssessmentEvaluationUsed))
-    ) {
-      throw createHttpError(402, "Your free AI feedback has already been used. Upgrade to Plus or Pro to continue.", "QUOTA_EXHAUSTED");
-    }
-    if (feature === "assessments" && Number(options.questionCount) > limits.maxAssessmentQuestions) {
-      throw createHttpError(403, `Your ${record.plan} plan supports up to ${limits.maxAssessmentQuestions} questions per assessment.`, "ASSESSMENT_LENGTH_UNAVAILABLE");
-    }
-    if ((feature === "interviews" || feature === "assessments") && record.plan === "free" && record.freeUsed) {
-      throw createHttpError(402, "Your free practice has been used. Upgrade to Plus or Pro to keep practicing.", "QUOTA_EXHAUSTED");
-    }
-
-    const used = record[usageField];
-    const limit = limits[feature];
-    if (used >= limit) {
-      throw createHttpError(402, `You have used all ${limit} ${feature} this month. Upgrade your plan to continue.`, "QUOTA_EXHAUSTED");
-    }
-
-    const nextUsage = { [usageField]: used + 1 };
-    const freeUsed = record.plan === "free" && (feature === "interviews" || feature === "assessments")
-      ? true
-      : record.freeUsed;
-    const freeEvaluationUsage = record.plan !== "free"
-      ? {}
-      : feature === "interviewEvaluations"
-        ? { freeInterviewEvaluationUsed: true }
-        : feature === "assessmentEvaluations"
-          ? { freeAssessmentEvaluationUsed: true }
-          : {};
+    const { usageField, nextUsed, freeUsed } = checkPlanAllowance(record, feature, options);
+    const nextUsage = { [usageField]: nextUsed };
     transaction.set(userRef, {
       plan: record.plan,
       planExpiresAt: record.planExpiresAt ? Timestamp.fromDate(record.planExpiresAt) : null,
@@ -344,13 +376,8 @@ export async function consumePlanUsage(request, feature, options = {}) {
       usageMonth: record.usageMonth,
       interviewsUsed: record.interviewsUsed,
       assessmentsUsed: record.assessmentsUsed,
-      interviewEvaluationsUsed: record.interviewEvaluationsUsed,
-      assessmentEvaluationsUsed: record.assessmentEvaluationsUsed,
       researchUsed: record.researchUsed,
-      freeInterviewEvaluationUsed: record.freeInterviewEvaluationUsed,
-      freeAssessmentEvaluationUsed: record.freeAssessmentEvaluationUsed,
       ...nextUsage,
-      ...freeEvaluationUsage,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     return formatUsage({
@@ -358,6 +385,35 @@ export async function consumePlanUsage(request, feature, options = {}) {
       freeUsed,
       ...nextUsage,
     });
+  });
+}
+
+/**
+ * Gives back one credit charged in `month` (YYYY-MM) when the paid-for work could not be delivered.
+ * Decrements inside a transaction and never goes below zero; a refund for a past month is ignored.
+ * @param {string} uid
+ * @param {"interviews"|"assessments"|"research"} feature
+ * @param {string} month
+ */
+export async function refundPlanUsage(uid, feature, month) {
+  const usageField = USAGE_FIELDS[feature];
+  if (!usageField || typeof uid !== "string" || !uid) return;
+  const { db } = getFirebaseAdmin();
+  const userRef = db.collection("skillaiPlans").doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    if (!snapshot.exists) return;
+    const data = snapshot.data() || {};
+    const used = Math.max(0, Number(data[usageField]) || 0);
+    if (data.usageMonth !== month || used <= 0) return;
+    const restoreFreeStart = (feature === "interviews" || feature === "assessments")
+      && normalizePlanRecord(data).plan === "free"
+      && used === 1;
+    transaction.set(userRef, {
+      [usageField]: used - 1,
+      ...(restoreFreeStart ? { freeUsed: false } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
   });
 }
 
@@ -377,7 +433,7 @@ export async function handleCreateRazorpayOrder(request, response) {
       throw createHttpError(400, "Choose a valid paid plan.", "INVALID_PLAN");
     }
     if (!isEmailAddress(email)) {
-      throw createHttpError(400, "Add a valid email address to your SkillAI account to receive payment receipts.", "CUSTOMER_EMAIL_REQUIRED");
+      throw createHttpError(400, "Add a valid email address to your Albero Recruitment AI account to receive payment receipts.", "CUSTOMER_EMAIL_REQUIRED");
     }
 
     const keyId = process.env.RAZORPAY_KEY_ID;

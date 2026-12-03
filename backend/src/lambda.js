@@ -1,4 +1,5 @@
 import { apiRoutes } from "./routes.js";
+import { getLambdaSourceIp } from "./middleware/client-address.js";
 
 export async function handler(event) {
   const path = event.rawPath || event.path || "/";
@@ -37,7 +38,7 @@ export async function handler(event) {
       : event.body,
     url: `${path}${event.rawQueryString ? `?${event.rawQueryString}` : ""}`,
     query: event.queryStringParameters || {},
-    socket: { remoteAddress: event.requestContext?.http?.sourceIp },
+    socket: { remoteAddress: getLambdaSourceIp(event) },
   };
 
   try {

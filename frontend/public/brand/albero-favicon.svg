@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="455 205 578 486" role="img" aria-label="Albero Recruitment AI">
+  <title>Albero</title>
+  <defs>
+    <linearGradient id="albero-mark-gradient" x1="0" y1="218" x2="0" y2="676" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00C6FF"/>
+      <stop offset="1" stop-color="#0049F5"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#albero-mark-gradient)" d="M702 218h80l235 458h-69l-95-71v-27h27L742 316 603 578h27v22l-56 32-26 44h-78z"/>
+  <g fill="none" stroke="url(#albero-mark-gradient)" stroke-width="22" stroke-linecap="butt" stroke-linejoin="miter">
+    <circle cx="741" cy="430" r="19"/>
+    <circle cx="690" cy="504" r="17"/>
+    <circle cx="793" cy="504" r="17"/>
+    <circle cx="668" cy="585" r="17"/>
+    <circle cx="816" cy="585" r="17"/>
+    <path d="M741 446v230M701 515l40 42M781 515l-40 42M679 596l33 34v46M805 596l-33 34v46"/>
+  </g>
+</svg>

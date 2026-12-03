@@ -1,0 +1,10 @@
+/* Skill assessment quiz. Shared practice styles live in features/practice/practice.css. */
+.assessment-quiz {
+  display: grid;
+  gap: 14px;
+}
+
+.assessment-quiz .assessment-question {
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
+  line-height: 1.35;
+}
