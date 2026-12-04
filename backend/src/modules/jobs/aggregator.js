@@ -5,6 +5,7 @@
 import { normalizeLocation } from "../../../../shared/jobs/locations.js";
 import { cleanJobTitle } from "../../../../shared/ats/ats-engine.js";
 import { LIVE_CONNECTORS } from "./connectors/catalog.js";
+import { ConnectorError } from "./connectors/http.js";
 
 const statusBySource = new Map();
 
@@ -64,7 +65,16 @@ export function dedupeListings(jobs) {
  * @param {{ enabled?: (id: string) => boolean, env?: object, fetchImpl?: typeof fetch, refresh?: boolean, persistStatus?: (id, status) => Promise<void>, connectors?: object[] }} options
  * @returns {Promise<{ jobs: object[], sources: { id, label, status, count, error, code }[] }>}
  */
-export async function aggregateListings(query, { enabled = () => true, env = process.env, fetchImpl = fetch, refresh = false, persistStatus, connectors = LIVE_CONNECTORS } = {}) {
+/** Resolve with the search result, or reject with TIMEOUT after `budgetMs`. The search keeps running and fills its cache for the next request. */
+function withinBudget(promise, budgetMs) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new ConnectorError("Still loading this source; its listings will be ready on your next search.", "TIMEOUT")), budgetMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+export async function aggregateListings(query, { enabled = () => true, env = process.env, fetchImpl = fetch, refresh = false, persistStatus, connectors = LIVE_CONNECTORS, budgetMs = 20000 } = {}) {
   const sources = [];
   const runs = connectors.map(async (connector) => {
     if (!enabled(connector.id)) {
@@ -81,7 +91,9 @@ export async function aggregateListings(query, { enabled = () => true, env = pro
     }
     const startedAt = Date.now();
     try {
-      const { jobs } = await connector.search(query, { env, fetchImpl, refresh });
+      const search = connector.search(query, { env, fetchImpl, refresh });
+      search.catch(() => {}); // a late failure after the budget must not become an unhandled rejection
+      const { jobs } = await withinBudget(search, budgetMs);
       recordStatus(connector.id, { lastAttemptAt: startedAt, lastSuccessAt: Date.now(), lastCount: jobs.length, lastError: "", lastErrorCode: "" }, persistStatus);
       sources.push({ id: connector.id, label: connector.label, status: "ok", count: jobs.length });
       return jobs;

@@ -45,7 +45,14 @@ export const REGIONS = {
   "delhi-ncr": { label: "Delhi NCR", cities: ["Delhi", "Gurugram", "Noida", "Ghaziabad", "Faridabad"], aliases: ["delhi ncr", "delhi/ncr", "ncr", "national capital region"] },
 };
 
-export const STATES = [...new Set(CITIES.map((item) => item.state))].sort();
+/** All Indian states and union territories, so listings that only name a state are still recognised as India. */
+export const STATES = [
+  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
+  "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+  "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+  "Uttar Pradesh", "Uttarakhand", "West Bengal",
+];
 
 const COUNTRY_WORDS = {
   India: ["india", "bharat"],
@@ -101,6 +108,26 @@ export function detectWorkMode(...texts) {
   return null;
 }
 
+const STATED_MODE = [
+  /\b(?:work(?:place)?[\s-]*(?:mode|type|model|arrangement|location)|job type|location type|remote status)\s*[:\-–]\s*(fully remote|remote|hybrid|on[\s-]?site|in[\s-]office|work from office|work from home)/i,
+  /\b(?:this|the)\s+(?:role|position|job|opening)\s+is\s+(?:a\s+)?(?:fully\s+|100%\s+|completely\s+)?(remote|hybrid|on[\s-]?site|in[\s-]office)\b/i,
+];
+
+/**
+ * Work mode from a job description, only when it is stated explicitly
+ * ("Work mode: Hybrid", "This role is fully remote"). Descriptions mention
+ * "remote" in many other ways ("remote-first culture", "not a remote role"),
+ * so a bare mention is never used.
+ */
+export function detectStatedWorkMode(description) {
+  const text = String(description || "");
+  for (const pattern of STATED_MODE) {
+    const match = text.match(pattern);
+    if (match) return detectWorkMode(match[1]) || (/home/i.test(match[1]) ? "remote" : null);
+  }
+  return null;
+}
+
 /**
  * Normalise a free-text location ("Gurgaon, Haryana", "Remote - India", "Bangalore/Pune").
  * @returns {{ cities: string[], states: string[], countries: string[], remote: boolean, label: string }}
@@ -129,10 +156,13 @@ export function normalizeLocation(raw) {
   return { cities, states: [...states], countries, remote, label };
 }
 
+// Regions that include India. Used only for remote eligibility: an on-site "Singapore, Asia" role is not in India.
+const INDIA_REGIONS = /\b(apac|asia[\s-]?pacific|south asia|asia)\b/i;
+
 /** True when a remote listing is open to candidates in India (or anywhere). */
-function remoteOpenToIndia(location) {
-  if (!location.countries.length) return true;
-  return location.countries.includes("India");
+function remoteOpenToIndia(countries, rawLocation) {
+  if (!countries.length) return true;
+  return countries.includes("India") || INDIA_REGIONS.test(rawLocation || "");
 }
 
 /**
@@ -143,13 +173,15 @@ export function compareLocation(job, preferredIds = []) {
   const prefs = (preferredIds || []).filter(isValidLocationId);
   if (!prefs.length) return { status: "unknown", value: null, detail: "No preferred locations set." };
   const location = normalizeLocation(job.location);
+  // Sources that only search India (e.g. Adzuna India) set job.country, so small towns we don't list still count as India.
+  const countries = location.countries.length ? location.countries : job.country ? [job.country] : [];
   const workMode = job.workMode || detectWorkMode(job.title, job.location);
   const isRemote = workMode === "remote" || (location.remote && !location.cities.length);
 
   if (isRemote) {
     if (prefs.includes("remote:worldwide")) return { status: "remote", value: 1, detail: "Remote role, and you accept remote work worldwide." };
-    if (prefs.includes("remote:india") && remoteOpenToIndia(location)) return { status: "remote", value: 1, detail: "Remote role open to candidates in India." };
-    if (prefs.includes("remote:india")) return { status: "mismatch", value: 0.2, detail: `Remote, but limited to ${location.countries.join(", ")}.` };
+    if (prefs.includes("remote:india") && remoteOpenToIndia(countries, job.location)) return { status: "remote", value: 1, detail: "Remote role open to candidates in India." };
+    if (prefs.includes("remote:india")) return { status: "mismatch", value: 0.2, detail: `Remote, but limited to ${countries.join(", ")}.` };
   }
 
   const wantedCities = new Set();
@@ -165,16 +197,19 @@ export function compareLocation(job, preferredIds = []) {
   const stateHit = location.states.find((state) => wantedStates.has(state));
   if (stateHit) return { status: "match", value: 1, detail: `In ${stateHit}, one of your preferred states.` };
 
-  if (prefs.includes("country:India") && location.countries.includes("India")) return { status: "match", value: 0.9, detail: "In India; you're open to anywhere in India." };
+  if (prefs.includes("country:India") && countries.includes("India")) return { status: "match", value: 0.9, detail: "In India; you're open to anywhere in India." };
 
   const preferredStates = new Set([...wantedCities].map((city) => CITIES.find((item) => item.city === city)?.state).filter(Boolean));
   const nearby = location.states.find((state) => preferredStates.has(state));
   if (nearby) return { status: "nearby", value: 0.55, detail: `In ${location.label}, same state as a preferred city (${nearby}).` };
 
-  if (!location.cities.length && !location.states.length && !location.countries.length && !isRemote) {
-    return { status: "unknown", value: null, detail: "The listing does not state a usable location." };
+  const rawLocation = String(job.location || "").trim();
+  if (!rawLocation && !isRemote) return { status: "unknown", value: null, detail: "The listing does not state a location." };
+  // An unrecognised place could still be a small Indian town, so only "Anywhere in India" stays undecided.
+  if (!location.cities.length && !location.states.length && !countries.length && !isRemote && prefs.includes("country:India")) {
+    return { status: "unknown", value: null, detail: `Couldn't tell whether ${rawLocation} is in India.` };
   }
-  return { status: "mismatch", value: 0, detail: `${location.label || "This location"} is outside your preferred locations.` };
+  return { status: "mismatch", value: 0, detail: `${location.label || rawLocation || "This location"} is outside your preferred locations.` };
 }
 
 /** Search strings for job-board "where" parameters, most specific first. */

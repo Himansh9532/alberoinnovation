@@ -262,7 +262,8 @@ export const handleJobDiscover = endpoint(["POST"], async (request, uid) => {
 
   const weights = resolveMatchWeights(process.env.JOB_MATCH_WEIGHTS);
   const titles = profileSearchTitles(profile, 3);
-  const query = { titles, locations: profile.preferences?.locations || [] };
+  // titles drive paid/limited search APIs; matchTitles (every confirmed title) filters full career-board listings locally.
+  const query = { titles, matchTitles: profileSearchTitles(profile, 25), locations: profile.preferences?.locations || [] };
   const cacheKey = `${uid}:${hashOf({ profile, prefs: doc.sourcePrefs || {}, weights })}`;
   const cached = discoverCache.get(cacheKey);
   if (!refresh && cached && Date.now() - cached.fetchedAt < DISCOVER_CACHE_MS) return { body: { ...cached, cached: true } };
@@ -336,6 +337,7 @@ export function sanitizeSavedJob(input) {
     company: input.company,
     companyLogo: input.companyLogo,
     location: input.location,
+    country: input.country === "India" ? "India" : "",
     url: input.url,
     applyUrl: input.applyUrl,
     description: input.description,

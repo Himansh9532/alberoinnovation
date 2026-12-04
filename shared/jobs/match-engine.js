@@ -9,7 +9,7 @@
  */
 import { parseJobDescription } from "../ats/ats-engine.js";
 import { SKILL_TAXONOMY } from "../ats/skills-taxonomy.js";
-import { compareLocation, detectWorkMode } from "./locations.js";
+import { compareLocation, detectStatedWorkMode, detectWorkMode } from "./locations.js";
 import { DEFAULT_MATCH_WEIGHTS, MATCH_CRITERIA } from "./match-weights.js";
 import { normalizeTitle, seniorityLevel, titleSimilarity } from "./titles.js";
 
@@ -227,7 +227,7 @@ export function matchBand(score) {
  */
 export function scoreJob(profile, job, { weights = DEFAULT_MATCH_WEIGHTS } = {}) {
   const safeProfile = profile || {};
-  const listing = { ...job, workMode: job.workMode || detectWorkMode(job.title, job.location, job.description) };
+  const listing = { ...job, workMode: job.workMode || detectWorkMode(job.title, job.location) || detectStatedWorkMode(job.description) };
   const parsed = parseJobDescription(`${listing.title || ""}\n${listing.description || ""}`, { jobTitle: listing.title || "" });
 
   const skills = skillsCriterion(safeProfile, parsed);

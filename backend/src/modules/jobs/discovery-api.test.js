@@ -138,6 +138,31 @@ test("aggregator reports each source's status and merges duplicate listings", as
   assert.equal(dedupeListings([]).length, 0);
 });
 
+test("a slow source is cut off at the time budget without blocking the others", async () => {
+  const fast = makeListing({ source: "f", sourceLabel: "F", id: "1", title: "Data Analyst", url: "https://f.test/1" });
+  const connectors = [
+    { id: "fast", label: "Fast", isConfigured: () => true, search: async () => ({ jobs: [fast] }) },
+    { id: "slow", label: "Slow", isConfigured: () => true, search: () => new Promise((resolve) => setTimeout(() => resolve({ jobs: [] }), 500)) },
+    { id: "late-fail", label: "Late", isConfigured: () => true, search: () => new Promise((_, reject) => setTimeout(() => reject(new Error("late")), 200)) },
+  ];
+  const started = Date.now();
+  const { jobs, sources } = await aggregateListings({ titles: ["Data Analyst"], locations: [] }, { connectors, budgetMs: 50 });
+  assert.ok(Date.now() - started < 400, "returns at the budget, not when the slowest source finishes");
+  assert.deepEqual(jobs.map((job) => job.id), [fast.id]);
+  assert.deepEqual(sources.map((item) => [item.id, item.status, item.code || ""]), [["fast", "ok", ""], ["slow", "error", "TIMEOUT"], ["late-fail", "error", "TIMEOUT"]]);
+  await new Promise((resolve) => setTimeout(resolve, 600)); // late settlements must not throw unhandled rejections
+});
+
+test("Remotive results are limited to titles related to the candidate's", async () => {
+  remotiveConnector.resetCache();
+  const fetchImpl = async () => jsonResponse({ jobs: [
+    { id: 1, url: "https://remotive.com/remote-jobs/1", title: "Senior Data Analyst", company_name: "A" },
+    { id: 2, url: "https://remotive.com/remote-jobs/2", title: "Freelance Copywriter", company_name: "B", description: "Work with our data team" },
+  ] });
+  const { jobs } = await remotiveConnector.search({ titles: ["Data Analyst"], locations: ["remote:india"] }, { fetchImpl });
+  assert.deepEqual(jobs.map((job) => job.title), ["Senior Data Analyst"]);
+});
+
 test("remote-only connector is skipped unless the candidate accepts remote work", async () => {
   const connectors = [remotiveConnector];
   const { sources } = await aggregateListings({ titles: ["Data Analyst"], locations: ["city:Pune"] }, { connectors, fetchImpl: async () => { throw new Error("should not fetch"); } });

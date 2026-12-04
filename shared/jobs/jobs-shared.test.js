@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compareLocation, detectWorkMode, isValidLocationId, normalizeLocation, searchLocationsFor } from "./locations.js";
+import { compareLocation, detectStatedWorkMode, detectWorkMode, isValidLocationId, normalizeLocation, searchLocationsFor } from "./locations.js";
 import { canonicalSkill, normalizeEmploymentType, profileSearchTitles, scoreJob } from "./match-engine.js";
 import { DEFAULT_MATCH_WEIGHTS, resolveMatchWeights } from "./match-weights.js";
 import { familyOf, normalizeTitle, relatedTitles, seniorityLevel, titleSimilarity } from "./titles.js";
@@ -70,7 +70,36 @@ test("location comparison prefers listed cities and respects remote limits", () 
   assert.equal(compareLocation({ location: "Chennai" }, ["city:Pune"]).status, "mismatch");
   assert.equal(compareLocation({ location: "Remote", workMode: "remote" }, ["remote:india"]).status, "remote");
   assert.equal(compareLocation({ location: "Remote - USA only", workMode: "remote" }, ["remote:india"]).status, "mismatch");
+  assert.equal(compareLocation({ location: "Remote — LATAM, Europe, USA, Canada, APAC", workMode: "remote" }, ["remote:india"]).status, "remote");
+  assert.notEqual(compareLocation({ location: "Singapore, Asia", workMode: "onsite" }, ["country:India"]).status, "match", "a region name never places an on-site job in India");
   assert.equal(compareLocation({ location: "Pune" }, []).status, "unknown");
+});
+
+test("unrecognised places: a mismatch for city preferences, undecided only for 'anywhere in India'", () => {
+  // Found in a live run: foreign offices used to score as "unknown" (neutral) instead of outside the preferences.
+  assert.equal(compareLocation({ location: "San Francisco, California / New York, New York", workMode: "hybrid" }, ["city:Bengaluru", "remote:india"]).status, "mismatch");
+  assert.equal(compareLocation({ location: "Manesar" }, ["country:India"]).status, "unknown", "could be a small Indian town");
+  assert.equal(compareLocation({ location: "Manesar", country: "India" }, ["country:India"]).status, "match", "India-only sources mark the country");
+  assert.equal(compareLocation({ location: "Kohima, Nagaland" }, ["country:India"]).status, "match", "every state is recognised");
+  assert.equal(compareLocation({ location: "" }, ["city:Pune"]).status, "unknown");
+});
+
+test("work mode comes from the description only when it is stated explicitly", () => {
+  assert.equal(detectStatedWorkMode("We are a remote-first company with offices worldwide."), null);
+  assert.equal(detectStatedWorkMode("Please note this is not a remote role."), null);
+  assert.equal(detectStatedWorkMode("Work mode: Hybrid (3 days in office)"), "hybrid");
+  assert.equal(detectStatedWorkMode("This role is fully remote within India."), "remote");
+  assert.equal(detectStatedWorkMode("Workplace type - On-site"), "onsite");
+  // Found in a live run: a San Francisco listing whose description mentioned "remote" was scored as a remote role.
+  const result = scoreJob(analyst, { title: "Software Engineer, Growth", location: "San Francisco, California", description: "Notion is remote-friendly in spirit, but this team works from our SF office." });
+  assert.equal(result.workMode, null);
+  assert.equal(result.criteria.find((item) => item.id === "location").status, "weak");
+});
+
+test("career-page filtering excludes adjacent families such as accounting for analysts", () => {
+  assert.ok(titleSimilarity("Senior Tax Accountant", "Data Analyst") < 0.5);
+  assert.ok(titleSimilarity("Product Manager I", "Business Analyst") < 0.8);
+  assert.ok(titleSimilarity("Software Engineer, Trust & Safety", "Software Engineer") >= 0.8);
 });
 
 test("weights resolve overrides and reject invalid input", () => {

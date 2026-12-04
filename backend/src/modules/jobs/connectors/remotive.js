@@ -3,6 +3,7 @@
  * Remotive asks integrators to credit and link back to Remotive and to call
  * the API sparingly, so results are cached for 6 hours per search.
  */
+import { titleSimilarity } from "../../../../../shared/jobs/titles.js";
 import { makeListing, safeUrl } from "../listing.js";
 import { createCache, fetchJson, fulfilledOrThrow, settleAll, ConnectorError } from "./http.js";
 
@@ -43,7 +44,8 @@ export const remotiveConnector = {
   isConfigured: () => true,
   appliesTo: ({ locations }) => (locations || []).some((id) => String(id).startsWith("remote:")),
 
-  async search({ titles }, { fetchImpl = fetch, refresh = false }) {
+  async search({ titles, matchTitles }, { fetchImpl = fetch, refresh = false }) {
+    const wanted = matchTitles?.length ? matchTitles : titles;
     const tasks = titles.slice(0, 2).map((title) => () => cache.get(title.toLowerCase(), async () => {
       const url = new URL("https://remotive.com/api/remote-jobs");
       url.searchParams.set("search", title);
@@ -51,7 +53,9 @@ export const remotiveConnector = {
       return normalizeRemotiveJobs(await fetchJson(url, { fetchImpl }));
     }, { refresh }));
     const lists = fulfilledOrThrow(await settleAll(tasks, 2));
-    return { jobs: lists.flat(), requests: tasks.length };
+    // Remotive's search matches words anywhere in a posting ("data" → a copywriter role), so keep related titles only.
+    const jobs = lists.flat().filter((job) => wanted.some((title) => titleSimilarity(job.title, title) >= 0.5));
+    return { jobs, requests: tasks.length };
   },
 
   resetCache: () => cache.clear(),

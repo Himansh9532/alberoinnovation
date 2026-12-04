@@ -3,7 +3,7 @@
  * connectors share. Every connector returns listings built by makeListing().
  */
 import { normalizeEmploymentType } from "../../../../shared/jobs/match-engine.js";
-import { detectWorkMode } from "../../../../shared/jobs/locations.js";
+import { detectStatedWorkMode, detectWorkMode } from "../../../../shared/jobs/locations.js";
 import { decodeEntities, fixMojibake, normalizeJobDate } from "./jobs-api.js";
 
 export const MAX_DESCRIPTION = 6000;
@@ -46,7 +46,7 @@ function positiveInt(value) {
  * Build a normalised listing. Returns null when required fields (title, url) are missing.
  * Fields a source doesn't provide stay empty; nothing is invented.
  */
-export function makeListing({ source, sourceLabel, id, title, company, companyLogo, location, url, applyUrl, description, date, deadline, employmentType, workMode, salaryMin, salaryMax, salaryCurrency, salaryPredicted, salaryText, category, tags }) {
+export function makeListing({ source, sourceLabel, id, title, company, companyLogo, location, country, url, applyUrl, description, date, deadline, employmentType, workMode, salaryMin, salaryMax, salaryCurrency, salaryPredicted, salaryText, category, tags }) {
   const cleanTitle = oneLine(title, 200);
   const cleanUrl = safeUrl(url);
   if (!cleanTitle || !cleanUrl) return null;
@@ -62,13 +62,15 @@ export function makeListing({ source, sourceLabel, id, title, company, companyLo
     company: oneLine(company, 160) || "Company not listed",
     companyLogo: safeUrl(companyLogo) || "",
     location: cleanLocation,
+    // Set only by sources that search a single country; never inferred.
+    country: oneLine(country, 40),
     url: cleanUrl,
     applyUrl: safeUrl(applyUrl) || "",
     description: text,
     date: normalizeJobDate(date),
     deadline: normalizeJobDate(deadline, Date.now() + 365 * 24 * 60 * 60 * 1000),
     employmentType: employmentType === undefined ? null : normalizeEmploymentType(employmentType),
-    workMode: workMode || detectWorkMode(cleanTitle, cleanLocation, text.slice(0, 1500)),
+    workMode: workMode || detectWorkMode(cleanTitle, cleanLocation) || detectStatedWorkMode(text),
     salaryMin: min && max && min > max ? max : min,
     salaryMax: min && max && min > max ? min : max,
     salaryCurrency: min || max ? (salaryCurrency || "INR") : "",

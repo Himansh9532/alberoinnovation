@@ -30,6 +30,7 @@ export const adzunaConnector = {
       title: job.title,
       company: job.company === "Company not listed" ? "" : job.company,
       location: job.location,
+      country: "India",
       url: job.url,
       description: job.description,
       date: job.date,

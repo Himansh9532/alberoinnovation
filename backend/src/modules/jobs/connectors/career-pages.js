@@ -13,7 +13,9 @@ import { makeListing } from "../listing.js";
 import { createCache, fetchJson, fulfilledOrThrow, settleAll, ConnectorError } from "./http.js";
 
 const MAX_BOARDS = 40;
-const TITLE_THRESHOLD = 0.5;
+// Boards return every opening, so keep only same-role titles (0.85 same family, 0.92 contains, 1 exact).
+// Adjacent families (0.6) are excluded here: the candidate's confirmed related titles already cover the adjacent roles they want.
+const TITLE_THRESHOLD = 0.8;
 const cache = createCache({ ttlMs: 30 * 60 * 1000, maxEntries: MAX_BOARDS * 2 });
 
 function workModeFrom(value) {
@@ -128,15 +130,17 @@ export const careerPagesConnector = {
   isConfigured: (env) => parseCareerBoards(env.JOB_CAREER_BOARDS).length > 0,
   boards: (env) => parseCareerBoards(env.JOB_CAREER_BOARDS),
 
-  async search({ titles }, { env, fetchImpl = fetch, refresh = false }) {
+  async search({ titles, matchTitles }, { env, fetchImpl = fetch, refresh = false }) {
+    const wanted = matchTitles?.length ? matchTitles : titles;
     const boards = parseCareerBoards(env.JOB_CAREER_BOARDS);
     const tasks = boards.map((board) => () => cache.get(`${board.ats}:${board.board}`, async () => {
-      const payload = await fetchJson(PARSERS[board.ats].url(board.board), { fetchImpl });
+      // Whole-board downloads can be large (hundreds of openings with full descriptions).
+      const payload = await fetchJson(PARSERS[board.ats].url(board.board), { fetchImpl, timeoutMs: 18000 });
       return PARSERS[board.ats].parse(payload, board).filter(Boolean);
     }, { refresh }));
-    const lists = fulfilledOrThrow(await settleAll(tasks, 6));
-    // Boards return every opening; keep the ones related to the candidate's titles.
-    const jobs = lists.flat().filter((job) => titles.some((title) => titleSimilarity(job.title, title) >= TITLE_THRESHOLD));
+    const lists = fulfilledOrThrow(await settleAll(tasks, 8));
+    // Boards return every opening; keep the ones matching any of the candidate's confirmed titles.
+    const jobs = lists.flat().filter((job) => wanted.some((title) => titleSimilarity(job.title, title) >= TITLE_THRESHOLD));
     return { jobs, requests: tasks.length };
   },
 
