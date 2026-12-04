@@ -6,6 +6,12 @@ service cloud.firestore {
       match /resumes/{resumeId} {
         allow read, write: if false;
       }
+      match /jobProfile/{docId} {
+        allow read, write: if false;
+      }
+      match /savedJobs/{savedId} {
+        allow read, write: if false;
+      }
     }
     match /skillaiPlans/{userId} {
       allow read, write: if false;
@@ -17,6 +23,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /contactSubmissions/{submissionId} {
+      allow read, write: if false;
+    }
+    match /jobSourceStatus/{sourceId} {
+      allow read, write: if false;
+    }
+    match /titleExpansions/{titleKey} {
       allow read, write: if false;
     }
   }

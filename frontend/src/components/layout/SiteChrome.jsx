@@ -1,6 +1,7 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import {
   BookOpen,
+  Bookmark,
   BriefcaseBusiness,
   ChevronDown,
   ClipboardCheck,
@@ -17,7 +18,11 @@ import {
   MessagesSquare,
   NotebookPen,
   PenLine,
+  PlugZap,
+  Radar,
   ScanSearch,
+  Send,
+  SlidersHorizontal,
   Target,
   X,
 } from "lucide-react";
@@ -52,6 +57,13 @@ export const workspaceNavigation = [
     { label: "Resume Builder", to: "/resume/builder", icon: PenLine },
     { label: "Tailor to a Job", to: "/resume/match-tailor", icon: Target },
     { label: "Find Jobs", to: "/resume/job-match", icon: BriefcaseBusiness },
+  ] },
+  { label: "Jobs", items: [
+    { label: "Job Discovery", to: "/jobs", icon: Radar },
+    { label: "Saved Jobs", to: "/jobs/saved", icon: Bookmark },
+    { label: "Applied Jobs", to: "/jobs/applied", icon: Send },
+    { label: "Job Preferences", to: "/jobs/profile", icon: SlidersHorizontal },
+    { label: "Connected Platforms", to: "/jobs/sources", icon: PlugZap },
   ] },
   { label: "Practice", items: [
     { label: "AI Interview", to: "/interview", icon: MessagesSquare },

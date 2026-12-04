@@ -167,9 +167,9 @@ function readCachedResults(key) {
 }
 
 /** Search Adzuna India. Cached per (what, where, page, fresher). Throws { statusCode, code, message } on failure. */
-export async function searchIndiaJobs(query, { appId, appKey, fetchImpl = fetch } = {}) {
+export async function searchIndiaJobs(query, { appId, appKey, fetchImpl = fetch, refresh = false } = {}) {
   const cacheKey = jobCacheKey(query);
-  const cached = readCachedResults(cacheKey);
+  const cached = refresh ? null : readCachedResults(cacheKey);
   if (cached) return { ...cached, cached: true };
 
   const controller = new AbortController();

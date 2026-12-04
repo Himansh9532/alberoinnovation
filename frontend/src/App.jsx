@@ -23,6 +23,7 @@ const ResearchMakerPage = lazy(() => import("./features/research/ResearchMakerPa
 const ContactPage = lazy(() => import("./features/contact/ContactPage.jsx"));
 const PricingPage = lazy(() => import("./features/pricing/PricingPage.jsx"));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage.jsx"));
+const JobsPage = lazy(() => import("./features/jobs/JobsPage.jsx"));
 const loadAuthPages = () => import("./features/auth/AuthPages.jsx");
 const LoginPage = named(loadAuthPages, "LoginPage");
 const RegisterPage = named(loadAuthPages, "RegisterPage");
@@ -289,6 +290,8 @@ function App() {
           <Route path="/resume/career-analysis" element={<Navigate to="/resume/dashboard" replace />} />
           <Route path="/resume/profile" element={<Navigate to="/resume/dashboard" replace />} />
           <Route path="/resume/:section" element={requireSession(resumePage)} />
+          <Route path="/jobs" element={requireSession(<JobsPage key={session?.id} user={session} />)} />
+          <Route path="/jobs/:section" element={requireSession(<JobsPage key={session?.id} user={session} />)} />
           <Route path="/assessment" element={requireSession(<AssessmentPage />)} />
           <Route path="/assessment/start" element={requireSession(<Suspense fallback={<main className="page-shell skill-assessment-page"><div className="wrap">Loading your assessment...</div></main>}><SkillAssessmentPage /></Suspense>)} />
           <Route path="/research" element={requireSession(<ResearchPage user={session} />)} />

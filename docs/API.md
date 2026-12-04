@@ -31,6 +31,10 @@ The backend verifies Firebase ID tokens for account-specific operations. Admin l
 | `POST /api/billing/order` | Firebase | Create a Razorpay order for a supported paid plan. |
 | `POST /api/billing/verify-payment` | Firebase | Verify a captured Razorpay payment and activate the associated plan. |
 | `GET /api/jobs/india?where=<location>` | Firebase | Search India listings through Adzuna; `where` is optional. |
+| `GET/PUT/POST /api/jobs/profile` | Firebase | Read, confirm, or extract (from resume text) the AI Job Discovery profile; `POST` also suggests related titles. |
+| `POST /api/jobs/discover` | Firebase | Fetch, de-duplicate and score listings from enabled sources for the confirmed profile. |
+| `GET/PUT /api/jobs/sources` | Firebase | Job sources with sync status; enable or disable a source for this user. |
+| `GET/PUT/DELETE /api/jobs/saved` | Firebase | Saved and applied jobs with status tracking. |
 
 ## Request shapes
 
@@ -72,6 +76,10 @@ Success returns `{ "result": ... }`; the result structure depends on the selecte
 - `GET /api/billing/usage` returns the plan, expiry, current UTC usage month, and `{ used, limit }` for interviews, assessments, and research.
 - `POST /api/billing/order` accepts `{ "plan": "plus" | "pro", "months": 1 | 3 | 6 | 12 }`. The server determines the INR amount and returns the Razorpay public key ID and order details.
 - `POST /api/billing/verify-payment` accepts Razorpay's `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature`. A plan is activated only after signature and captured-payment verification. Success includes `success`, `plan`, and receipt-delivery status fields.
+
+### AI Job Discovery
+
+Request and response shapes, Firestore paths and configuration are documented in [JOB-DISCOVERY.md](JOB-DISCOVERY.md).
 
 ### India job search
 

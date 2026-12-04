@@ -26,6 +26,14 @@ Parameters:
     Type: String
     Default: ""
     Description: ACM certificate ARN for the frontend domain, issued in us-east-1. Leave empty to use the default CloudFront domain.
+  JobCareerBoards:
+    Type: String
+    Default: ""
+    Description: 'Job Discovery career-page sources, JSON array such as [{"ats":"greenhouse","board":"examplecorp","company":"Example Corp"}]. Supported ats values are greenhouse, lever and ashby. Leave empty to disable.'
+  JobMatchWeights:
+    Type: String
+    Default: ""
+    Description: 'Optional Job Discovery match weights as JSON, e.g. {"title":25,"skills":25,"experience":20,"location":15,"education":10,"industry":5}. Leave empty for the defaults.'
 
 Conditions:
   UseCustomFrontendDomain: !Not [!Equals [!Ref FrontendCertificateArn, ""]]
@@ -46,6 +54,8 @@ Globals:
         GEMINI_MODEL: !Ref GeminiModel
         SES_FROM_EMAIL: !Ref SesFromEmail
         PAYMENT_RECEIPT_ADMIN_EMAIL: !Ref PaymentReceiptAdminEmail
+        JOB_CAREER_BOARDS: !Ref JobCareerBoards
+        JOB_MATCH_WEIGHTS: !Ref JobMatchWeights
         GEMINI_API_KEY: !Sub "{{resolve:secretsmanager:${BackendSecretsName}:SecretString:GEMINI_API_KEY}}"
         FIREBASE_PROJECT_ID: !Sub "{{resolve:secretsmanager:${BackendSecretsName}:SecretString:FIREBASE_PROJECT_ID}}"
         FIREBASE_SERVICE_ACCOUNT_BASE64: !Sub "{{resolve:secretsmanager:${BackendSecretsName}:SecretString:FIREBASE_SERVICE_ACCOUNT_BASE64}}"
@@ -295,6 +305,60 @@ Resources:
             ApiId: !Ref BackendHttpApi
             Path: /api/jobs/india
             Method: GET
+        JobProfileGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/profile
+            Method: GET
+        JobProfilePut:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/profile
+            Method: PUT
+        JobProfilePost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/profile
+            Method: POST
+        JobDiscover:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/discover
+            Method: POST
+        JobSourcesGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/sources
+            Method: GET
+        JobSourcesPut:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/sources
+            Method: PUT
+        SavedJobsGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/saved
+            Method: GET
+        SavedJobsPut:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/saved
+            Method: PUT
+        SavedJobsDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BackendHttpApi
+            Path: /api/jobs/saved
+            Method: DELETE
     Metadata:
       BuildMethod: esbuild
       BuildProperties:

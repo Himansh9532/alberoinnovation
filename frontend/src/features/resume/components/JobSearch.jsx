@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ExternalLink, MapPin, Search, Target } from "lucide-react";
 import { analyzeAts } from "../../../../../shared/ats/ats-engine.js";
 import { validateResumeText } from "../../../../../shared/resume-validation.js";
@@ -78,6 +78,7 @@ export function JobSearch({ store }) {
           </label>
           <button type="submit" className="primary-button" disabled={!cloudEnabled || state.loading}><Search size={16} aria-hidden="true" />{state.loading && state.page <= 1 ? "Searching…" : "Search jobs"}</button>
         </form>
+        {cloudEnabled && <Message tone="info">New: <Link to="/jobs">AI Job Discovery</Link> reads your resume, searches several sources for related designations and scores every listing against your profile.</Message>}
         {!cloudEnabled && <Message tone="info">Live job search needs an account signed in with Google or Microsoft. Your demo account can still tailor a resume to any job description you paste.</Message>}
         {resumeSkills.length > 0 && <p className="rs-muted">Listings show which of your {resumeSkills.length} resume skills they mention.</p>}
         <ApiError error={state.error} />
