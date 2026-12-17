@@ -39,7 +39,7 @@ export default function WiredType({ art, className = "", innerClassName }) {
             <path className="wired-line" d={wired.outline} />
             <path className="wired-mesh" d={wired.mesh} />
             {wired.signals.map((d) => <path key={d} className="wired-route" d={d} />)}
-            {wired.signals.map((d) => <path key={d} className="wired-signal" d={d} pathLength="1" />)}
+            {wired.signals.map((d) => <path key={d} className={`wired-signal${d.endsWith("Z") ? " is-loop" : ""}`} d={d} pathLength="1" />)}
             <path className="wired-nodes" d={wired.nodes} />
           </svg>
           <svg className="wired-inside" viewBox={viewBox} focusable="false">

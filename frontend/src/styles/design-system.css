@@ -668,6 +668,9 @@
   .mk-steps li > :not(.mk-step-number) { grid-column: 2; }
   .mk-step-number { margin: 0; grid-row: 1 / span 2; font-size: var(--text-3xl); }
   .mk-cta { padding-block: var(--space-2xl); }
+  .not-found-page { padding-block: var(--space-2xl) var(--space-3xl); }
+  .not-found-card { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+  .not-found-figure { order: -1; max-width: 480px; }
   .mk-cta .primary-button { justify-self: start; }
   .mk-plate { max-width: 560px; }
 }
