@@ -22,7 +22,7 @@ Save a picture here under one of the names below and it appears on the site at t
 | `home-students` | Home, placement season section | Four college students around a laptop at a library table |
 | `tool-resume-builder` | Resume Builder page | A student writing notes beside a laptop and printed resume pages |
 | `tool-ai-interview` | AI Mock Interview page | A student in a formal shirt speaking to a laptop |
-| `tool-skill-assessment` | Skill Assessment page | A student taking a laptop test with a pencil and rough paper |
+| `tool-skill-assessment` | Skill Assessment page | A student taking a laptop test with a pen and rough paper |
 | `tool-career-guidance` | Career Guidance page | A student and a mentor talking over a notebook on a campus bench |
 | `tool-research-assistant` | Research Paper Finder page | A researcher reading papers at a library desk with a laptop open |
 | `tool-jd-match` | JD Match page | Hands comparing two printed pages with a marker |

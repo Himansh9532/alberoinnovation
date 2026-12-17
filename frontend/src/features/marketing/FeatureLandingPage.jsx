@@ -49,7 +49,7 @@ export const FEATURE_LANDING_PAGES = {
     title: "Explore a free online skill assessment for students in India.",
     description: "Answer subject- or domain-based practice questions, then review AI feedback and suggested learning steps. The free plan includes one lifetime AI practice start shared between skill assessments and interview practice; check pricing for current limits.",
     photo: "tool-skill-assessment",
-    photoAlt: "A student concentrating on a laptop test with a pencil and rough paper",
+    photoAlt: "A student concentrating on a laptop test with a pen and rough paper",
     illustration: "/illustrations/skill-assessment.webp",
     illustrationAlt: "Two students taking an online multiple-choice quiz together, with a timer and a skills radar chart",
     startTo: "/assessment",

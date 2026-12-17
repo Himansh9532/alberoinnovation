@@ -72,6 +72,8 @@
   list-style: none;
 }
 
+/* Only the program name carries the link underline, not its length and price. */
+.home-programs .home-programs-grid a { text-decoration: none; }
 .home-programs-grid a {
   display: grid;
   height: 100%;
@@ -84,7 +86,8 @@
 .home-programs-grid .mk-plate { margin-bottom: var(--space-sm); }
 .home-programs-grid h3 { font-size: var(--text-lg); line-height: 1.25; }
 .home-programs-grid p { color: var(--color-ink-2); font-size: var(--text-sm); }
-.home-programs-grid a:hover h3 { text-decoration: underline; text-decoration-color: var(--color-mark); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.home-programs-grid h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.home-programs-grid a:hover h3 { text-decoration-color: var(--color-mark); }
 .home-programs-grid a:active h3 { color: var(--color-ink-2); }
 
 .academy-lessons {
