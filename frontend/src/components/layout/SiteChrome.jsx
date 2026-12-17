@@ -303,7 +303,7 @@ export function Footer() {
   if (inWorkspace) {
     return (
       <footer className="site-footer sc-footer-min">
-        <span>© {new Date().getFullYear()} Albero Technologies</span>
+        <span>© {new Date().getFullYear()} Albero Academy</span>
         <nav aria-label="Legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
@@ -334,7 +334,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="wrap sc-footer-bottom">
-        <span>© {new Date().getFullYear()} Albero Technologies</span>
+        <span>© {new Date().getFullYear()} Albero Academy</span>
         <nav aria-label="Legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>

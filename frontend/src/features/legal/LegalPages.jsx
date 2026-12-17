@@ -87,7 +87,7 @@ const termsSections = [
   {
     title: "Service and intellectual property",
     paragraphs: [
-      "The service, its design, and its materials are owned by Albero Technologies or its licensors and may be used only as permitted by these terms and applicable law. We may update, suspend, or discontinue features to maintain or improve the service.",
+      "The service, its design, and its materials are owned by Albero Academy or its licensors and may be used only as permitted by these terms and applicable law. We may update, suspend, or discontinue features to maintain or improve the service.",
     ],
   },
   {
