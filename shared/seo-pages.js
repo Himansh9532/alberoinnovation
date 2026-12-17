@@ -10,6 +10,10 @@ export const SEO_PAGES = {
     title: "Free ATS Resume Checker — Match Your Resume to a Job Description | Albero Recruitment AI",
     description: "Free ATS resume checker for freshers and professionals in India. Get a match score, missing keywords, experience, degree and CGPA eligibility checks, and a prioritised fix list. Runs in your browser.",
   },
+  "/courses": {
+    title: "Data, AI, Software & Cyber Security Courses | Albero Academy",
+    description: "Compare eight Albero Academy career programs in data analytics, AI, software engineering, full stack, DevOps and cyber security, with length, level and fees, plus free lessons.",
+  },
   "/pricing": {
     title: "Albero Recruitment AI Pricing | Interview Practice & Skill Assessments",
     description: "Explore Albero Recruitment AI plans for AI interview practice, online skill assessments, and career tools. Compare available features and choose a plan that fits.",

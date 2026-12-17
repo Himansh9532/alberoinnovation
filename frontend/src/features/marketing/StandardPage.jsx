@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SitePhoto from "../../components/shared/SitePhoto.jsx";
 
 export function SectionHeading({ title, description, id }) {
   return (
@@ -13,7 +14,7 @@ export function SectionHeading({ title, description, id }) {
  * Shared page frame for landing / hub pages: hero (copy + optional illustration), content, optional
  * page-specific closing CTA (`cta = { title, copy, to, label }`).
  */
-export function StandardPage({ title, description, illustration, illustrationAlt = "", startTo = "/register", startLabel = "Create free account", secondary, cta, children }) {
+export function StandardPage({ title, description, illustration, illustrationAlt = "", photo, photoAlt = "", startTo = "/register", startLabel = "Create free account", secondary, cta, children }) {
   return (
     <main className="page-shell standard-page">
       <div className="proof">
@@ -27,9 +28,7 @@ export function StandardPage({ title, description, illustration, illustrationAlt
             </div>
           </div>
           {illustration && (
-            <div className="mk-plate crop">
-              <img src={illustration} alt={illustrationAlt} width={1040} height={693} decoding="async" />
-            </div>
+            <SitePhoto name={photo} alt={photoAlt} fallback={illustration} fallbackAlt={illustrationAlt} lazy={false} />
           )}
         </section>
       </div>

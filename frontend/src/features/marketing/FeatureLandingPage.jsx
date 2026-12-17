@@ -8,6 +8,8 @@ export const FEATURE_LANDING_PAGES = {
     cta: { title: "Turn your details into a clean resume.", copy: "Free to start. Check the result against a job description before you apply." },
     title: "Build a clear fresher resume and check it before applying.",
     description: "Create a structured student or fresher resume, choose an ATS-friendly template, then review resume sections and job-description keywords. The checks are guidance, not an employer ATS score.",
+    photo: "tool-resume-builder",
+    photoAlt: "A student writing notes beside a laptop and printed resume pages",
     illustration: "/career-resources.svg",
     illustrationAlt: "A learner organizing career resources and resume details",
     startTo: "/resume/builder",
@@ -26,6 +28,8 @@ export const FEATURE_LANDING_PAGES = {
     cta: { title: "Your next interview is a practice session away.", copy: "Pick a role, answer at your own pace, and review the feedback." },
     title: "Practice AI mock interviews for fresher roles in India.",
     description: "Prepare for role-focused and behavioral interviews with generated questions, a guided practice session, and feedback you can review. Useful for students and freshers preparing for opportunities in India.",
+    photo: "tool-ai-interview",
+    photoAlt: "A student in a formal shirt speaking to a laptop during a practice video interview",
     illustration: "/illustrations/ai-interview.webp",
     illustrationAlt: "A student practising a video interview with a friendly AI interviewer, with feedback stars and a rising progress chart beside her",
     startTo: "/interview/start",
@@ -44,6 +48,8 @@ export const FEATURE_LANDING_PAGES = {
     cta: { title: "Find out what to revise before placements.", copy: "Choose a subject, answer the questions and get a list of topics to work on." },
     title: "Explore a free online skill assessment for students in India.",
     description: "Answer subject- or domain-based practice questions, then review AI feedback and suggested learning steps. The free plan includes one lifetime AI practice start shared between skill assessments and interview practice; check pricing for current limits.",
+    photo: "tool-skill-assessment",
+    photoAlt: "A student concentrating on a laptop test with a pencil and rough paper",
     illustration: "/illustrations/skill-assessment.webp",
     illustrationAlt: "Two students taking an online multiple-choice quiz together, with a timer and a skills radar chart",
     startTo: "/assessment",
@@ -67,6 +73,8 @@ export const FEATURE_LANDING_PAGES = {
     cta: { title: "Not sure which direction to take?", copy: "Compare fields, the skills they need and a roadmap you can start this week." },
     title: "Practical career guidance tools for college students in India.",
     description: "Explore your skills, practice interviews, build a resume, and review career roadmaps. Use these tools to consider next steps; your choices and goals remain your own.",
+    photo: "tool-career-guidance",
+    photoAlt: "A student and a mentor talking over a notebook on a campus bench",
     illustration: "/illustrations/career-guidance.webp",
     illustrationAlt: "A student at a crossroads of paths leading to technology, business, healthcare, design, law and agriculture, holding a phone with a step-by-step plan",
     startTo: "/domains",
@@ -90,6 +98,8 @@ export const FEATURE_LANDING_PAGES = {
     cta: { title: "Start your literature review with better papers.", copy: "Search by topic, filter by year and type, and export your citations." },
     title: "Find research papers and explore their abstracts.",
     description: "Search scholarly work by subject, field, year, and publication type. An optional AI assistant can summarize an available abstract or answer a question about it.",
+    photo: "tool-research-assistant",
+    photoAlt: "A researcher reading papers at a library desk with a laptop open",
     illustration: "/illustrations/research-assistant.webp",
     illustrationAlt: "A researcher searching for papers on her laptop, surrounded by bookmarked papers, a citation card and an AI summary",
     startTo: "/research",
@@ -106,6 +116,8 @@ export const FEATURE_LANDING_PAGES = {
     name: "the resume and job match",
     title: "Compare your resume with a job description.",
     description: "Paste a job description and your resume to see a match score, matched and missing keywords, and eligibility checks such as CGPA, batch and degree. It runs in your browser, free, with no sign-up.",
+    photo: "tool-jd-match",
+    photoAlt: "Hands comparing two printed pages side by side with a marker",
     illustration: "/illustrations/jd-match.webp",
     illustrationAlt: "A resume and a job description side by side, with matching keywords connected and two missing keywords outlined",
     startTo: "/ats-checker",
@@ -136,6 +148,8 @@ export default function FeatureLandingPage({ page }) {
       description={lead}
       illustration={page.illustration}
       illustrationAlt={page.illustrationAlt}
+      photo={page.photo}
+      photoAlt={page.photoAlt}
       startTo={page.startTo}
       startLabel={page.startLabel}
       secondary={page.secondary}

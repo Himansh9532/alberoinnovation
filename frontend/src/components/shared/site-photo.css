@@ -1,0 +1,8 @@
+/* Hallmark · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
+/* Photographs print in true colour at 3:2; the older illustrations stay ink proofs (.mk-plate). */
+.mk-plate.is-photo img {
+  aspect-ratio: 3 / 2;
+  filter: none;
+  mix-blend-mode: normal;
+  object-fit: cover;
+}

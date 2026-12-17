@@ -45,6 +45,7 @@ export const publicTools = [
 export const navItems = [
   { label: "Home", to: "/" },
   { label: "Tools", children: publicTools },
+  { label: "Courses", to: "/courses" },
   { label: "Pricing", to: "/pricing" },
   { label: "Contact", to: "/contact" },
 ];
@@ -89,6 +90,7 @@ const EXTRA_TITLES = {
   "/interview/start": ["Practice", "AI Interview"],
   "/assessment/start": ["Practice", "Skill Assessment"],
   "/resume": ["Resume", "Resume Hub"],
+  "/courses": ["Career", "Albero Academy Courses"],
   "/privacy": ["", "Privacy Policy"],
   "/terms": ["", "Terms of Service"],
 };
@@ -194,6 +196,7 @@ function PublicHeader() {
         <nav className="sc-nav" aria-label="Main navigation">
           <NavLink to="/" end className={({ isActive }) => `sc-nav-link${isActive ? " active" : ""}`}>Home</NavLink>
           <ToolsMenu pathname={pathname} />
+          <NavLink to="/courses" className={({ isActive }) => `sc-nav-link${isActive ? " active" : ""}`}>Courses</NavLink>
           <NavLink to="/pricing" className={({ isActive }) => `sc-nav-link${isActive ? " active" : ""}`}>Pricing</NavLink>
           <NavLink to="/contact" className={({ isActive }) => `sc-nav-link${isActive ? " active" : ""}`}>Contact</NavLink>
         </nav>
@@ -224,6 +227,7 @@ function PublicHeader() {
                 {tool.label}{tool.badge && <span className="sc-badge">{tool.badge}</span>}
               </NavLink>
             ))}
+            <NavLink to="/courses" className="sc-mobile-link" onClick={close}>Courses</NavLink>
             <NavLink to="/pricing" className="sc-mobile-link" onClick={close}>Pricing</NavLink>
             <NavLink to="/contact" className="sc-mobile-link" onClick={close}>Contact</NavLink>
             <div className="sc-mobile-actions">
@@ -327,6 +331,7 @@ export function Footer() {
         </nav>
         <nav className="sc-footer-col" aria-labelledby="footer-company">
           <p id="footer-company">Albero</p>
+          <Link to="/courses">Courses</Link>
           <Link to="/pricing">Pricing</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/login">Login</Link>

@@ -578,43 +578,6 @@
   font-weight: 500;
 }
 
-.exp-academy-lessons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-lg);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-ink);
-}
-
-.exp-academy-lessons h3 {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 500;
-  color: var(--color-ink);
-}
-
-.exp-academy-lessons ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-md);
-  margin: var(--space-2xs) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.exp-academy-lessons a {
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  text-decoration-color: var(--color-muted);
-  text-underline-offset: 3px;
-}
-
-.exp-academy-lessons a:hover { text-decoration-color: var(--color-accent); }
-.exp-academy-lessons a:active { color: var(--color-ink-2); }
-
 .exp-empty p {
   margin: 0;
 }
@@ -672,6 +635,5 @@
 @media (max-width: 40rem) {
   .exp-role-head,
   .exp-academy { padding: var(--space-lg) var(--space-md); }
-  .exp-academy-lessons a { min-height: 44px; }
   :is(.exp-role-head, .exp-academy).crop { --crop-offset: 10px; --crop-length: 7px; }
 }

@@ -5,6 +5,7 @@ import { domainCards } from "../../data/domains.js";
 import { FIELDS, getField, getRole, getRolesForField } from "./career-data.js";
 import { RESOURCES, RESOURCE_TYPES } from "./resources-data.js";
 import { ACADEMY_COURSES } from "./academy-data.js";
+import AcademyLessons from "../courses/AcademyLessons.jsx";
 import { buildRoadmap, filterResources, matchRoleSkills, recommendResources, roleActionLinks } from "./services/explorer-match.js";
 import "./explorer.css";
 
@@ -260,10 +261,6 @@ export function RoadmapPage() {
 /** Featured Albero Academy courses. The programs are paid, so each one shows its fee. */
 function AcademySection({ courses }) {
   const programs = courses.filter((course) => course.kind === "program");
-  const lessons = [
-    { id: "track", title: "Free learning tracks", note: "Full paths with exercises, quizzes and a capstone." },
-    { id: "tutorial", title: "Free tutorials", note: "Short step-by-step lessons on one topic." },
-  ].map((group) => ({ ...group, items: courses.filter((course) => course.kind === group.id) })).filter((group) => group.items.length);
 
   return (
     <section className="exp-academy crop" aria-labelledby="exp-academy-title">
@@ -289,23 +286,7 @@ function AcademySection({ courses }) {
           ))}
         </div>
       )}
-      {lessons.length > 0 && (
-        <div className="exp-academy-lessons">
-          {lessons.map((group) => (
-            <div key={group.id}>
-              <h3>{group.title}</h3>
-              <p className="exp-muted">{group.note}</p>
-              <ul>
-                {group.items.map((course) => (
-                  <li key={course.id}>
-                    <a href={course.url} target="_blank" rel="noopener noreferrer" aria-label={`${course.description}, opens Albero Academy in a new tab`}>{course.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
+      <AcademyLessons courses={courses} />
     </section>
   );
 }

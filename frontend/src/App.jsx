@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { isFirebaseConfigured, signOutFirebaseUser } from "./features/auth/services/firebaseAuth";
 import { apiRequest } from "./services/api-client.js";
 import { readJsonResponse } from "./features/auth/services/http-response.js";
@@ -40,6 +40,7 @@ const AssessmentPage = named(loadPracticePages, "AssessmentPage");
 
 const PENDING_CONSENT_KEY = "albero-pending-consent";
 const AtsCheckerPage = lazy(() => import("./features/ats/AtsCheckerPage.jsx"));
+const CoursesPage = lazy(() => import("./features/courses/CoursesPage.jsx"));
 const NotFoundPage = lazy(() => import("./features/marketing/NotFoundPage.jsx"));
 
 const routeFallback = (
@@ -88,6 +89,7 @@ function getSeoPage(pathname) {
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
 
   const [session, setSession] = useState(() => {
     try {
@@ -125,6 +127,11 @@ function App() {
     }
     window.localStorage.removeItem('skillai-auth');
   }, [session]);
+
+  // A new page opens at its top; Back and Forward keep the browser position.
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   useEffect(() => {
     const page = getSeoPage(location.pathname);
@@ -298,6 +305,7 @@ function App() {
           <Route path="/research/maker" element={requireSession(<ResearchMakerPage user={session} />)} />
           <Route path="/roadmap" element={<Navigate to="/domains" replace />} />
           <Route path="/resources" element={requireSession(<ResourcesPage user={session} />)} />
+          <Route path="/courses" element={<CoursesPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsOfServicePage />} />

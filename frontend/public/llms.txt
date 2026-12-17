@@ -6,6 +6,7 @@
 
 - [Home](https://www.albero-innovation.in/): Overview of Albero Recruitment AI's learning and career tools.
 - [Free ATS resume checker](https://www.albero-innovation.in/ats-checker/): Score a resume against a job description — missing keywords, eligibility checks (experience, degree, CGPA, batch), formatting checks and a prioritised fix list. Runs in the browser.
+- [Albero Academy courses](https://www.albero-innovation.in/courses/): Compare career programs with their length, level and fees, and find free tracks and tutorials.
 - [Plans and pricing](https://www.albero-innovation.in/pricing/): Compare available Albero Recruitment AI plans.
 - [Contact](https://www.albero-innovation.in/contact/): Contact the team for help, feedback, or partnership enquiries.
 - [Student resume builder](https://www.albero-innovation.in/resume-builder/): Create and export a student or early-career resume.

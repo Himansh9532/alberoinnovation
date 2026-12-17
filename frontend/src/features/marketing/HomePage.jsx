@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import ScoreRule from "../../components/shared/ScoreRule.jsx";
+import SitePhoto from "../../components/shared/SitePhoto.jsx";
+import HomePrograms from "../courses/HomePrograms.jsx";
 import { SectionHeading } from "./StandardPage.jsx";
 
 const tools = [
@@ -57,6 +59,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <HomePrograms />
+
       <section className="mk-band" aria-labelledby="home-steps-title">
         <div className="wrap">
           <SectionHeading title="Three steps to a stronger application" id="home-steps-title" />
@@ -74,16 +78,12 @@ export default function HomePage() {
       </section>
 
       <section className="wrap mk-media-split" aria-labelledby="home-audience-title">
-        <div className="mk-plate crop">
-          <img
-            src="/illustrations/students-team.webp"
-            alt="A group of college students gathered around a laptop, smiling at their results, with progress charts and checklists around them"
-            width={1040}
-            height={693}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+        <SitePhoto
+          name="home-students"
+          alt="Four college students around a laptop at a library table, talking through their work"
+          fallback="/illustrations/students-team.webp"
+          fallbackAlt="A group of college students gathered around a laptop, smiling at their results, with progress charts and checklists around them"
+        />
         <div>
           <SectionHeading title="Placement season, without the guesswork" description="Built for students and freshers in India." id="home-audience-title" />
           <ul className="mk-rows">
