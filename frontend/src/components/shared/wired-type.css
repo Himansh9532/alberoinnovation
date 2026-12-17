@@ -1,0 +1,72 @@
+/* Hallmark · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
+/* Footer wired: "Albero AI" on the ink ground. Orange stays a thin line, as everywhere else. */
+@property --lens-x { syntax: "<length-percentage>"; inherits: true; initial-value: 0px; }
+@property --lens-y { syntax: "<length-percentage>"; inherits: true; initial-value: 0px; }
+@property --lens-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+.wired {
+  --wired-ink: var(--color-ink);
+  --wired-ground: var(--color-paper-hi);
+  --lens-size: clamp(48px, 12vw, 168px);
+  position: relative;
+  transition: --lens-r var(--dur-short) var(--ease-out);
+}
+
+.wired svg { display: block; width: 100%; height: auto; overflow: visible; fill: none; }
+
+.wired-mesh,
+.wired-line,
+.wired-nodes { vector-effect: non-scaling-stroke; }
+.wired-mesh { stroke: var(--wired-ink); stroke-width: 1; opacity: 0.5; }
+/* The fill is painted over the inner half of the stroke, which hides where a letter's own contours overlap. */
+.wired-line { fill: var(--wired-ground); stroke: var(--wired-ink); stroke-width: 3; paint-order: stroke; }
+.wired-nodes { stroke: var(--wired-ink); stroke-width: 5; stroke-linecap: round; }
+.wired-route { stroke: var(--color-accent); stroke-width: 5; }
+.wired-signal { stroke: var(--color-accent); stroke-width: 15; stroke-linecap: round; stroke-dasharray: 0.14 2; stroke-dashoffset: 0.2; visibility: hidden; }
+
+.wired .wired-inside,
+.wired .wired-solid { position: absolute; inset: 0; }
+
+/* The wiring shows inside the lens, the solid letters everywhere else. */
+.wired .wired-inside {
+  -webkit-mask-image: radial-gradient(circle var(--lens-r) at var(--lens-x) var(--lens-y), var(--color-ink) 70%, transparent 100%);
+  mask-image: radial-gradient(circle var(--lens-r) at var(--lens-x) var(--lens-y), var(--color-ink) 70%, transparent 100%);
+}
+.wired .wired-solid {
+  fill: var(--wired-ink);
+  -webkit-mask-image: radial-gradient(circle var(--lens-r) at var(--lens-x) var(--lens-y), transparent 70%, var(--color-ink) 100%);
+  mask-image: radial-gradient(circle var(--lens-r) at var(--lens-x) var(--lens-y), transparent 70%, var(--color-ink) 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wired.is-live { animation: wired-lens 2200ms var(--ease-in-out) 1; }
+  .wired.is-live .wired-signal { visibility: visible; animation: wired-signal 1500ms linear 3; }
+  .wired-stage:hover .wired-signal { animation-iteration-count: infinite; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wired-stage:hover .wired { --lens-r: var(--lens-size); }
+}
+
+@keyframes wired-lens {
+  from { --lens-x: -15%; --lens-y: 55%; --lens-r: var(--lens-size); }
+  to { --lens-x: 92%; --lens-y: 55%; --lens-r: var(--lens-size); }
+}
+
+@keyframes wired-signal {
+  from { stroke-dashoffset: 0.2; }
+  to { stroke-dashoffset: -1.1; }
+}
+
+@media (max-width: 64rem) {
+  .wired-nodes { stroke-width: 3.5; }
+  .wired-route { stroke-width: 7; }
+}
+
+@media (max-width: 40rem) {
+  .wired-line { stroke-width: 2; }
+  .wired-mesh { opacity: 0.35; }
+  .wired-nodes { stroke-width: 2.5; }
+  .wired-route { stroke-width: 12; }
+  .wired-signal { stroke-width: 30; }
+}

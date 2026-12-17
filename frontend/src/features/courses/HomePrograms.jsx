@@ -19,7 +19,7 @@ export default function HomePrograms() {
               <SitePhoto name={course.photo} alt={COURSE_PHOTO_ALT[course.photo]} crop={false} />
               <h3>{course.name}</h3>
               <p>{course.length}, {course.level.toLowerCase()}</p>
-              <p>From ₹{course.fees.selfPaced}</p>
+              <p>₹{course.fees.mentorLed}, live classes</p>
             </a>
           </li>
         ))}

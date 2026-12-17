@@ -1,0 +1,13 @@
+/* Hallmark · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
+/* Footer band: "Albero AI" on the ink ground. */
+.wordmark-band {
+  padding-block: var(--space-3xl);
+  border-top: var(--rule-hair) solid var(--color-ink-rule);
+  background: radial-gradient(circle at 1px 1px, var(--color-ink-rule) 1px, transparent 1.4px) center / 24px 24px var(--color-ink);
+}
+
+.wordmark-band .wired { --wired-ink: var(--color-on-ink); --wired-ground: var(--color-ink); }
+
+@media (max-width: 40rem) {
+  .wordmark-band { padding-block: var(--space-2xl); }
+}

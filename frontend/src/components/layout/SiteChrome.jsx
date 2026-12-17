@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { WorkspaceContext } from "./workspace-context.js";
-import Construction from "../shared/Construction.jsx";
+import Wordmark from "../shared/Wordmark.jsx";
 import { findNavContext } from "../../features/marketing/services/workspace-nav.js";
 
 /** Public tools shown in the "Tools" menu. Every link is a public landing page (no login wall). */
@@ -319,7 +319,7 @@ export function Footer() {
 
   return (
     <footer className="site-footer sc-footer">
-      <div className="wrap"><Construction>Albero</Construction></div>
+      <Wordmark />
       <div className="wrap sc-footer-grid">
         <div className="sc-footer-brand">
           <Brand />
