@@ -1,100 +1,45 @@
-/* Auth pages: additions + contrast fixes (WCAG AA ≥ 4.5:1 on white). */
-.auth-page .social-auth-divider,
-.auth-page .demo-heading span,
-.auth-page .demo-chip span {
-  color: var(--muted);
-}
-
-.auth-page .demo-chip strong,
-.auth-page .demo-heading strong {
-  color: var(--ink);
-}
-
-.auth-page .demo-chip:focus-visible,
-.auth-page .social-auth-button:focus-visible,
-.auth-page .auth-password-toggle:focus-visible,
-.auth-forgot-link:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.auth-forgot-link {
-  justify-self: start;
-  margin-top: 12px;
-  font-size: 0.88rem;
-}
+/* Hallmark · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
+/* Password reset, strength meter and the consent sheet. The page frame is in styles.css. */
+.auth-forgot-link { margin-top: var(--space-xs); font-size: var(--text-sm); }
 
 .auth-forgot {
   display: grid;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-rule);
 }
 
-.auth-forgot h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 1rem;
+.auth-forgot h2,
+.account-data-consent-details h2 { font-size: var(--text-title); }
+.auth-forgot p { color: var(--color-ink-2); font-size: var(--text-sm); }
+.auth-forgot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+
+.auth-forgot .auth-success {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-success-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
-.auth-forgot p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.auth-forgot-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.auth-success {
-  padding: 10px 12px;
-  border: 1px solid var(--success);
-  border-radius: var(--radius);
-  color: var(--success);
-  font-size: 0.88rem;
-}
-
-.auth-strength {
-  display: grid;
-  gap: 6px;
-  margin-top: -4px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.auth-strength-bar {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--track);
-}
+.auth-forgot .auth-error { color: var(--color-error); }
+.auth-strength { display: grid; gap: var(--space-xs); margin-top: calc(-1 * var(--space-sm)); color: var(--color-ink-2); font-size: var(--text-sm); }
+.auth-strength-bar { display: block; height: 4px; overflow: hidden; background: var(--color-paper-3); }
 
 .auth-strength-bar > span {
   display: block;
-  width: 0;
   height: 100%;
-  background: var(--danger);
-  transition: width 160ms ease;
+  background: var(--color-error);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-short) var(--ease-out);
 }
 
-.auth-strength[data-score="1"] .auth-strength-bar > span { width: 20%; }
-.auth-strength[data-score="2"] .auth-strength-bar > span { width: 45%; background: var(--warning); }
-.auth-strength[data-score="3"] .auth-strength-bar > span { width: 75%; background: var(--success); }
-.auth-strength[data-score="4"] .auth-strength-bar > span { width: 100%; background: var(--success); }
-
-.auth-legal-note {
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
+.auth-strength[data-score="1"] .auth-strength-bar > span { transform: scaleX(0.2); }
+.auth-strength[data-score="2"] .auth-strength-bar > span { background: var(--color-warning); transform: scaleX(0.45); }
+.auth-strength[data-score="3"] .auth-strength-bar > span { background: var(--color-success); transform: scaleX(0.75); }
+.auth-strength[data-score="4"] .auth-strength-bar > span { background: var(--color-success); transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-strength-bar > span { transition: none; }

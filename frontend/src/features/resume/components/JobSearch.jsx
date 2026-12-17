@@ -52,7 +52,6 @@ export function JobSearch({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <span className="rs-eyebrow">Resume</span>
           <h1>Find Jobs</h1>
           <p>Live listings in India for your target role, with a fresher filter. Tailor your resume to any listing in one click.</p>
         </div>
@@ -74,7 +73,7 @@ export function JobSearch({ store }) {
           </label>
           <label className="rs-check">
             <input type="checkbox" checked={fresherOnly} onChange={(event) => setFresherOnly(event.target.checked)} />
-            <span>Freshers / 0–1 year only</span>
+            <span>Freshers / 0 to 1 year only</span>
           </label>
           <button type="submit" className="primary-button" disabled={!cloudEnabled || state.loading}><Search size={16} aria-hidden="true" />{state.loading && state.page <= 1 ? "Searching…" : "Search jobs"}</button>
         </form>
@@ -94,12 +93,12 @@ export function JobSearch({ store }) {
                 <div className="rs-job-top">
                   <div>
                     <h3>{job.title}</h3>
-                    <p>{job.company} · <MapPin size={13} aria-hidden="true" /> {job.location}{job.remote ? " · Remote" : ""}</p>
+                    <p>{job.company}, <MapPin size={13} aria-hidden="true" /> {job.location}{job.remote ? ", Remote" : ""}</p>
                   </div>
                   {job.posted && <span className="rs-muted">{job.posted}</span>}
                 </div>
-                {(job.salary || job.jobType) && <p className="rs-muted">{[job.salary, job.jobType].filter(Boolean).join(" · ")}</p>}
-                <p className="rs-job-desc">{job.description ? `${job.description.slice(0, 280)}${job.description.length > 280 ? "…" : ""}` : "No description in the feed — open the listing for details."}</p>
+                {(job.salary || job.jobType) && <p className="rs-muted">{[job.salary, job.jobType].filter(Boolean).join(", ")}</p>}
+                <p className="rs-job-desc">{job.description ? `${job.description.slice(0, 280)}${job.description.length > 280 ? "…" : ""}` : "No description in the feed. Open the listing for details."}</p>
                 {job.common.length > 0 && <p className="rs-job-common"><strong>Your skills it mentions:</strong> {job.common.join(", ")}</p>}
                 <div className="rs-actions">
                   <button type="button" className="primary-button" onClick={() => tailor(job)}><Target size={15} aria-hidden="true" />Tailor my resume for this job</button>
@@ -109,7 +108,7 @@ export function JobSearch({ store }) {
             ))}
           </ul>
           {state.hasMore && <button type="button" className="secondary-button rs-load-more" onClick={() => void run(state.page + 1)} disabled={state.loading}>{state.loading ? "Loading…" : "Load more listings"}</button>}
-          <p className="rs-fineprint">Listings come from Adzuna India and may be incomplete or out of date. Always check eligibility and apply on the employer's own page — never pay to apply.</p>
+          <p className="rs-fineprint">Listings come from Adzuna India and may be incomplete or out of date. Always check eligibility and apply on the employer's own page and never pay to apply.</p>
         </section>
       )}
     </>

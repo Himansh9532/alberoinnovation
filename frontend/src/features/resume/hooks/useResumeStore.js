@@ -110,7 +110,7 @@ export function useResumeStore(user) {
     if (cloudEnabled) {
       writeStored(storage, keys.cloudConsent, "accepted");
       setNotice(message || "Resume saved.");
-      void syncToAccount(text, `${message || "Resume saved"} — synced to your account.`);
+      void syncToAccount(text, `${message || "Resume saved."} Synced to your account.`);
     } else {
       setNotice(message || "Resume saved in this browser.");
     }

@@ -95,5 +95,5 @@ export function describeCredits(usage, feature) {
       : `Free plan: 1 practice session included (an interview or an assessment).`;
   }
   const left = Math.max(0, entry.limit - entry.used);
-  return `${left} of ${entry.limit} ${noun}${entry.limit === 1 ? "" : "s"} left this month · resets on the 1st of every month.`;
+  return `${left} of ${entry.limit} ${noun}${entry.limit === 1 ? "" : "s"} left this month. Resets on the 1st of every month.`;
 }

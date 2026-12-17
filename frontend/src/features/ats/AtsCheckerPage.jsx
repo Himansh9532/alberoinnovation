@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardCopy, FileText, LoaderCircle, Printer, ShieldCheck, Sparkles, Upload, X, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ClipboardCopy, FileText, LoaderCircle, Printer, XCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { analyzeAts } from "../../../../shared/ats/ats-engine.js";
 import { SAMPLE_JOB_DESCRIPTION, SAMPLE_RESUME } from "./services/ats-samples.js";
+import ScoreRule from "../../components/shared/ScoreRule.jsx";
 import "./ats-checker.css";
 
 const RESUME_STORAGE_KEY = "skillai-resume-text";
@@ -57,22 +58,9 @@ function recordAtsCheck(user, result, jobTitle) {
   }
 }
 
-function ScoreGauge({ score, tone }) {
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  const bounded = Math.max(0, Math.min(100, score));
-  return (
-    <div className={`ats-gauge ats-tone-${tone}`} role="img" aria-label={`ATS score ${bounded} out of 100`}>
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle className="ats-gauge-track" cx="60" cy="60" r={radius} />
-        <circle className="ats-gauge-value" cx="60" cy="60" r={radius} style={{ strokeDasharray: `${(circumference * bounded) / 100} ${circumference}` }} />
-        {/* 75% target marker */}
-        <line className="ats-gauge-target" x1="60" y1="2" x2="60" y2="14" transform="rotate(270 60 60)" />
-      </svg>
-      <span><strong>{bounded}</strong><small>/ 100</small></span>
-    </div>
-  );
-}
+/** Applications start ranking well from here, so the report marks it on the scale. */
+const TARGET_SCORE = 75;
+const SCORE_TONES = { good: "good", ok: "fair", poor: "low" };
 
 function StatusIcon({ status }) {
   if (status === "pass" || status === "matched") return <CheckCircle2 size={16} aria-hidden="true" className="ats-icon-pass" />;
@@ -167,7 +155,7 @@ export default function AtsCheckerPage({ user = null }) {
     const text = resumeText.trim();
     if (text.replace(/\s/g, "").length < 150) {
       // Keep a specific file-reading error if there is one.
-      setError((current) => current || "Add your resume first — upload a file or paste at least a few lines of resume text.");
+      setError((current) => current || "Add your resume first: upload a file or paste at least a few lines of resume text.");
       return;
     }
     setError("");
@@ -207,24 +195,13 @@ export default function AtsCheckerPage({ user = null }) {
   const missingHard = result?.keywords.hard.filter((item) => item.status !== "matched") || [];
 
   return (
-    <main className="page-shell ats-page">
+    <main className="page-shell ats-page proof">
       <section className="wrap ats-hero" aria-labelledby="ats-title">
-        <div className="ats-hero-copy">
-          <span className="eyebrow">Free ATS resume checker</span>
-          <h1 id="ats-title">See your resume the way an ATS and a recruiter will.</h1>
-          <p>Paste a job description and get a match score, the exact keywords you are missing, eligibility checks (experience, degree, CGPA, batch) and a prioritised fix list. Everything runs in your browser — your resume is not uploaded.</p>
-        </div>
-        <img
-          className="ats-hero-art"
-          src="/illustrations/ats-checker.webp"
-          alt="A student reviewing her resume under a magnifying glass, with matched keywords ticked and a job posting linked to it"
-          width={1040}
-          height={693}
-          decoding="async"
-        />
+        <h1 id="ats-title">See your resume the way an ATS and a recruiter will.</h1>
+        <p>Get a free match score, missing keywords, eligibility checks and a prioritised fix list.</p>
       </section>
 
-      <form className="wrap ats-input-grid" onSubmit={runCheck} aria-label="ATS check inputs">
+      <form className="wrap ats-input-grid crop" onSubmit={runCheck} aria-label="ATS check inputs">
         <section className="ats-card ats-input-card" aria-labelledby="ats-resume-heading">
           <div className="ats-card-heading">
             <h2 id="ats-resume-heading"><span className="ats-step">1</span> Your resume</h2>
@@ -242,8 +219,7 @@ export default function AtsCheckerPage({ user = null }) {
                 void handleFile(event.dataTransfer.files?.[0]);
               }}
             >
-              <Upload size={22} aria-hidden="true" />
-              <p><strong>{fileName || "Drop your resume here"}</strong><br /><span className="ats-muted">{fileName ? `${resumeText.split(/\s+/).filter(Boolean).length} words extracted${resumeMeta.pages ? ` · ${resumeMeta.pages} page${resumeMeta.pages > 1 ? "s" : ""}` : ""}` : "PDF, DOCX or TXT · up to 8 MB"}</span></p>
+              <p><strong>{fileName || "Drop your resume here"}</strong><br /><span className="ats-muted">{fileName ? `${resumeText.split(/\s+/).filter(Boolean).length} words extracted${resumeMeta.pages ? `, ${resumeMeta.pages} page${resumeMeta.pages > 1 ? "s" : ""}` : ""}` : "PDF, DOCX or TXT, up to 8 MB"}</span></p>
               <label className="secondary-button ats-file-button">
                 {extracting ? <LoaderCircle size={16} className="ats-spin" aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
                 {extracting ? "Reading file…" : fileName ? "Choose another file" : "Choose file"}
@@ -268,46 +244,46 @@ export default function AtsCheckerPage({ user = null }) {
             <h2 id="ats-jd-heading"><span className="ats-step">2</span> Job description <small>(recommended)</small></h2>
           </div>
           <label className="ats-field">
-            <span>Job title <small>(optional — detected automatically)</small></span>
+            <span>Job title <small>(optional, detected automatically)</small></span>
             <input type="text" value={jobTitle} maxLength={100} onChange={(event) => setJobTitle(event.target.value)} placeholder="e.g. Data Analyst" />
           </label>
           <label className="ats-field">
             <span>Full job description</span>
-            <textarea value={jobDescription} maxLength={MAX_JD_LENGTH} rows={10} onChange={(event) => setJobDescription(event.target.value)} placeholder="Paste the whole posting — responsibilities, requirements and eligibility. Without it you get a general ATS readiness score." />
+            <textarea value={jobDescription} maxLength={MAX_JD_LENGTH} rows={10} onChange={(event) => setJobDescription(event.target.value)} placeholder="Paste the whole posting: responsibilities, requirements and eligibility. Without it you get a general ATS readiness score." />
           </label>
         </section>
 
         <div className="ats-actions">
-          <button type="submit" className="primary-button" disabled={extracting}>Check my resume <ArrowRight size={16} aria-hidden="true" /></button>
+          <button type="submit" className="primary-button" disabled={extracting}>Check my resume</button>
           <button type="button" className="text-link" onClick={loadSample}>Try a sample resume and job</button>
           {error && <p className="ats-error" role="alert">{error}</p>}
         </div>
       </form>
 
-      <p className="wrap ats-privacy"><ShieldCheck size={16} aria-hidden="true" /> Runs entirely on your device. The score estimates how applicant tracking systems and recruiter keyword searches would rank this resume for this job — vendors do not publish their exact algorithms, so treat it as guidance. Never add a skill you cannot back up in an interview.</p>
+      <p className="wrap ats-privacy"><span>Everything runs in your browser, so your resume is not uploaded. The score estimates how applicant tracking systems and recruiter keyword searches would rank this resume for this job. Vendors do not publish their exact algorithms, so treat it as guidance. Never add a skill you cannot back up in an interview.</span></p>
 
       {result && (
         <section className="wrap ats-results" aria-labelledby="ats-results-title" tabIndex={-1} ref={resultRef}>
           <h2 id="ats-results-title" className="visually-hidden">Your ATS report</h2>
 
-          <div className="ats-card ats-summary">
-            <ScoreGauge score={result.score} tone={result.verdict.tone} />
+          <div className="ats-card ats-summary crop">
+            <ScoreRule value={result.score} target={TARGET_SCORE} tone={SCORE_TONES[result.verdict.tone]} label="ATS score" size="lg" />
             <div className="ats-summary-copy">
-              <span className={`ats-verdict ats-tone-${result.verdict.tone}`}>{result.verdict.label}</span>
+              <p className="ats-verdict">{result.verdict.label}</p>
               <p>{result.verdict.summary}</p>
-              <p className="ats-muted">{result.hasJobDescription ? "Aim for 75+ before applying. " : "Paste a job description above to see your match for a specific role. "}Fix the items marked “Fix first” — they move the score most.</p>
+              <p className="ats-muted">{result.hasJobDescription ? "Aim for 75+ before applying. " : "Paste a job description above to see your match for a specific role. "}Fix the items marked “Fix first”; they move the score most.</p>
               <div className="ats-summary-actions">
                 <button type="button" className="secondary-button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print / save report</button>
                 {user
-                  ? <Link className="secondary-button" to="/resume/match-tailor">Tailor my resume <ArrowRight size={16} aria-hidden="true" /></Link>
-                  : <Link className="secondary-button" to="/register" state={{ from: "/resume/builder" }}>Build a better resume free <ArrowRight size={16} aria-hidden="true" /></Link>}
+                  ? <Link className="secondary-button" to="/resume/match-tailor">Tailor my resume</Link>
+                  : <Link className="secondary-button" to="/register" state={{ from: "/resume/builder" }}>Build a better resume free</Link>}
               </div>
             </div>
           </div>
 
           {result.knockouts.length > 0 && (
             <div className="ats-card ats-knockouts" role="note" aria-labelledby="ats-knockouts-title">
-              <h3 id="ats-knockouts-title"><X size={18} aria-hidden="true" /> Likely to be filtered out on</h3>
+              <h3 id="ats-knockouts-title">Likely to be filtered out on</h3>
               <ul>
                 {result.knockouts.map((item) => <li key={item.id}><strong>{item.title}.</strong> {item.detail}</li>)}
               </ul>
@@ -332,11 +308,11 @@ export default function AtsCheckerPage({ user = null }) {
               <section className="ats-card" aria-labelledby="ats-fit-title">
                 <h3 id="ats-fit-title">What the job asks for vs. your resume</h3>
                 <dl className="ats-fit">
-                  <div><dt>Job title</dt><dd>{result.job.title || "Not detected"}</dd><dd className={`ats-fit-status ats-fit-${result.job.titleStatus}`}>{{ exact: "Exact title in resume", core: "Close title in resume", partial: "Partly in resume", missing: "Not in resume", "not-detected": "—" }[result.job.titleStatus]}</dd></div>
+                  <div><dt>Job title</dt><dd>{result.job.title || "Not detected"}</dd><dd className={`ats-fit-status ats-fit-${result.job.titleStatus}`}>{{ exact: "Exact title in resume", core: "Close title in resume", partial: "Partly in resume", missing: "Not in resume", "not-detected": "No title to compare" }[result.job.titleStatus]}</dd></div>
                   <div><dt>Experience</dt><dd>{result.job.minYears ? `${result.job.minYears}+ years` : result.job.fresherFriendly ? "Freshers / entry level" : "Not specified"}</dd><dd className={`ats-fit-status ats-fit-${result.job.experienceStatus}`}>You: {result.resume.experienceYears} yrs{result.resume.experienceYears !== result.resume.fullTimeYears ? " incl. internships" : ""}</dd></div>
-                  <div><dt>Education</dt><dd>{result.job.education.level ? `${result.job.education.levelLabel}${result.job.education.fields.length ? ` · ${result.job.education.fields.join(" / ")}` : ""}` : "Not specified"}</dd><dd className="ats-fit-status">You: {result.resume.degreeLabel}{result.resume.fields.length ? ` · ${result.resume.fields.slice(0, 2).join(" / ")}` : ""}</dd></div>
+                  <div><dt>Education</dt><dd>{result.job.education.level ? `${result.job.education.levelLabel}${result.job.education.fields.length ? ` in ${result.job.education.fields.join(" / ")}` : ""}` : "Not specified"}</dd><dd className="ats-fit-status">You: {result.resume.degreeLabel}{result.resume.fields.length ? ` in ${result.resume.fields.slice(0, 2).join(" / ")}` : ""}</dd></div>
                   {(result.job.education.minCgpa !== null || result.job.education.minPercent !== null) && (
-                    <div><dt>Academic cut-off</dt><dd>{[result.job.education.minCgpa !== null && `CGPA ${result.job.education.minCgpa}+`, result.job.education.minPercent !== null && `${result.job.education.minPercent}%+`].filter(Boolean).join(" · ")}</dd><dd className="ats-fit-status">You: {[result.resume.cgpa !== null && `CGPA ${result.resume.cgpa}`, result.resume.percent !== null && `${result.resume.percent}%`].filter(Boolean).join(" · ") || "Not found on resume"}</dd></div>
+                    <div><dt>Academic cut-off</dt><dd>{[result.job.education.minCgpa !== null && `CGPA ${result.job.education.minCgpa}+`, result.job.education.minPercent !== null && `${result.job.education.minPercent}%+`].filter(Boolean).join(", ")}</dd><dd className="ats-fit-status">You: {[result.resume.cgpa !== null && `CGPA ${result.resume.cgpa}`, result.resume.percent !== null && `${result.resume.percent}%`].filter(Boolean).join(", ") || "Not found on resume"}</dd></div>
                   )}
                   {result.job.education.batchYears.length > 0 && (
                     <div><dt>Batch</dt><dd>{result.job.education.batchYears.join(" / ")}</dd><dd className="ats-fit-status">You: {result.resume.graduationYear ?? "Not found"}</dd></div>
@@ -352,7 +328,7 @@ export default function AtsCheckerPage({ user = null }) {
                 <dl className="ats-fit">
                   <div><dt>Sections found</dt><dd>{result.resume.sections.map((section) => section.heading).join(", ") || "None recognised"}</dd></div>
                   <div><dt>Experience</dt><dd>{result.resume.experienceYears} years from dated roles</dd></div>
-                  <div><dt>Education</dt><dd>{result.resume.degreeLabel}{result.resume.cgpa !== null ? ` · CGPA ${result.resume.cgpa}` : ""}</dd></div>
+                  <div><dt>Education</dt><dd>{result.resume.degreeLabel}{result.resume.cgpa !== null ? `, CGPA ${result.resume.cgpa}` : ""}</dd></div>
                   <div><dt>Hard skills</dt><dd>{result.resume.skills.filter((skill) => skill.category !== "soft").map((skill) => skill.term).join(", ") || "None recognised"}</dd></div>
                 </dl>
               </section>
@@ -384,7 +360,7 @@ export default function AtsCheckerPage({ user = null }) {
                         {result.keywordTable.map((row) => (
                           <tr key={`${row.term}-${row.category}`} className={`ats-row-${row.status}`}>
                             <th scope="row">{row.term}</th>
-                            <td>{TIER_LABELS[row.tier] || "—"}</td>
+                            <td>{TIER_LABELS[row.tier] || "Not rated"}</td>
                             <td>{row.jdCount}</td>
                             <td>{row.resumeCount || (row.status === "related" ? "related" : 0)}</td>
                           </tr>
@@ -398,7 +374,7 @@ export default function AtsCheckerPage({ user = null }) {
           )}
 
           <section className="ats-card" aria-labelledby="ats-fixes-title">
-            <h3 id="ats-fixes-title">What to fix — in this order</h3>
+            <h3 id="ats-fixes-title">What to fix, in this order</h3>
             {groupedRecommendations.length === 0 ? <p className="ats-muted">Nothing important to fix. Tailor your summary for each application.</p> : groupedRecommendations.map(([priority, items]) => (
               <div key={priority} className={`ats-priority ats-priority-${priority}`}>
                 <h4>{PRIORITY_LABELS[priority]}</h4>
@@ -479,9 +455,8 @@ export default function AtsCheckerPage({ user = null }) {
 
           {!user && (
             <aside className="ats-card ats-cta">
-              <Sparkles size={20} aria-hidden="true" />
               <div><strong>Fix it faster with a free account.</strong><p>Save your resume, rebuild it in an ATS-friendly template, tailor it to each job, and practise the interview.</p></div>
-              <Link className="primary-button" to="/register">Create free account <ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link className="primary-button" to="/register">Create free account</Link>
             </aside>
           )}
         </section>

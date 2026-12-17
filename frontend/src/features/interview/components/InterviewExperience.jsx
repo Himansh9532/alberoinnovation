@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, FileText, LoaderCircle, SkipForward, Sparkles, UploadCloud, Volume2 } from "lucide-react";
+import { ArrowLeft, Check, Clock3, FileText, LoaderCircle, SkipForward, Sparkles, UploadCloud, Volume2 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { getInterviewerAvatar, interviewerAvatars } from "../data/interview-avatars";
@@ -407,7 +407,7 @@ export default function InterviewExperiencePage() {
       setResumeStatus({
         tone: "ready",
         message: detectedName
-          ? `Resume ready. We found “${detectedName}” — you can edit the name below.`
+          ? `Resume ready. We found “${detectedName}”. You can edit the name below.`
           : "Resume ready. We couldn't confidently detect your name, so please enter it below.",
       });
     } catch {
@@ -631,7 +631,7 @@ export default function InterviewExperiencePage() {
     const result = response.data?.result;
     if (!response.ok || !result || !Number.isInteger(result.score) || !Array.isArray(result.answerFeedback)) {
       setNotice(response.code === "CANCELLED"
-        ? { message: "Stopped. Your answers are saved — get your result whenever you're ready." }
+        ? { message: "Stopped. Your answers are saved. Get your result whenever you're ready." }
         : response.ok ? { message: "The result came back incomplete. Please try again." } : response);
       setStage("complete");
       return;
@@ -719,7 +719,7 @@ export default function InterviewExperiencePage() {
         clearSession(safeSessionStorage(), INTERVIEW_SESSION_KEY);
         setStage("complete");
       } else {
-        setNotice({ message: "Answer at least one question to get feedback — or use Exit to leave the interview." });
+        setNotice({ message: "Answer at least one question to get feedback, or use Exit to leave the interview." });
       }
       return;
     }
@@ -761,7 +761,7 @@ export default function InterviewExperiencePage() {
           <Link to="/interview" className="practice-back"><ArrowLeft size={16} aria-hidden="true" /> Back to AI Interview</Link>
           {resumable && (
             <div className="practice-resume-banner" role="status">
-              <div><strong>You have an unfinished interview</strong><span>{resumable.domain} · {getRoundLabel(resumable.roundType)} · {resumable.answers?.filter(Boolean).length || 0} of {resumable.questions.length} answered</span></div>
+              <div><strong>You have an unfinished interview</strong><span>{resumable.domain}, {getRoundLabel(resumable.roundType)}, {resumable.answers?.filter(Boolean).length || 0} of {resumable.questions.length} answered</span></div>
               <div className="practice-question-actions">
                 <button type="button" className="practice-button practice-button-primary" onClick={() => restoreSession(resumable)}>Resume</button>
                 <button type="button" className="practice-button practice-button-ghost" onClick={discardResumable}>Discard</button>
@@ -769,8 +769,7 @@ export default function InterviewExperiencePage() {
             </div>
           )}
           <div className="iv-setup-layout">
-            <section className="practice-card">
-              <span className="practice-eyebrow">AI mock interview</span>
+            <section className="practice-card crop">
               <h1>Let's set up your interview.</h1>
               <p className="practice-lead">Add your resume and choose your round. With your consent, the text from your resume is sent to the AI to write tailored questions; the file itself stays on this device.</p>
 
@@ -779,7 +778,7 @@ export default function InterviewExperiencePage() {
                   <input className="iv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleResume} />
                   <UploadCloud size={22} aria-hidden="true" />
                   <strong>{resumeFileName || "Upload your resume"}</strong>
-                  <small>PDF, DOCX, or TXT · up to 10 MB</small>
+                  <small>PDF, DOCX, or TXT, up to 10 MB</small>
                   <span className="practice-button practice-button-secondary" aria-hidden="true">{resumeFileName ? "Choose another file" : "Choose file"}</span>
                 </label>
                 {resumeStatus && <p className={`iv-resume-status tone-${resumeStatus.tone}`} role="status">{resumeStatus.message}</p>}
@@ -849,7 +848,7 @@ export default function InterviewExperiencePage() {
                 <Notice notice={notice} />
                 <div className="practice-question-actions">
                   <button type="submit" className="practice-button practice-button-primary practice-button-large" disabled={isGenerating}>
-                    {isGenerating ? <><LoaderCircle className="practice-spin" size={17} aria-hidden="true" /> Writing your questions…</> : <>Start my interview <ArrowRight size={17} aria-hidden="true" /></>}
+                    {isGenerating ? <><LoaderCircle className="practice-spin" size={17} aria-hidden="true" /> Writing your questions…</> : <>Start my interview</>}
                   </button>
                   {isGenerating && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
                 </div>
@@ -889,7 +888,6 @@ export default function InterviewExperiencePage() {
       <main className="page-shell practice-page">
         <section className="practice-wrap practice-narrow practice-centered" aria-live="polite">
           <LoaderCircle className="practice-spin" size={34} aria-hidden="true" />
-          <span className="practice-eyebrow">Your practice is complete</span>
           <h1>Preparing your interview result…</h1>
           <p className="practice-lead">The AI is reviewing your answers for clear examples, relevant knowledge, and reasoning. This usually takes under 30 seconds.</p>
           <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Stop waiting</button>
@@ -904,9 +902,8 @@ export default function InterviewExperiencePage() {
       <main className="page-shell practice-page">
         <div className="practice-wrap">
           <header className="practice-page-header">
-            <span className="practice-eyebrow">Interview complete</span>
             <h1>Well done{candidateName.trim() ? `, ${candidateName.trim().split(/\s+/)[0]}` : ""}.</h1>
-            <p className="practice-lead">{domain} · {getRoundLabel(roundType)} round · saved to your practice history on this device.</p>
+            <p className="practice-lead">{domain}, {getRoundLabel(roundType)} round. Saved to your practice history on this device.</p>
           </header>
           {evaluationResult ? (
             <>
@@ -915,7 +912,7 @@ export default function InterviewExperiencePage() {
             </>
           ) : (
             <section className="practice-panel" aria-live="polite">
-              <h2>{canRetry ? "Your answers are saved — your result isn't ready yet" : "No result for this session"}</h2>
+              <h2>{canRetry ? "Your answers are saved, but your result isn't ready yet" : "No result for this session"}</h2>
               <p>{notice?.message || "Check your connection and try again."}</p>
               {canRetry && (
                 <button type="button" className="practice-button practice-button-primary" onClick={() => evaluateInterview(answers, endedReason)}>Get my result</button>
@@ -926,7 +923,7 @@ export default function InterviewExperiencePage() {
           {audioUrl && <audio className="iv-audio-player" controls src={audioUrl}>Your browser does not support audio playback.</audio>}
           <div className="practice-question-actions">
             <Link to="/interview" className="practice-button practice-button-secondary">See all my interviews</Link>
-            <button type="button" className="practice-button practice-button-primary" onClick={startAnother}>Start another practice <ArrowRight size={16} aria-hidden="true" /></button>
+            <button type="button" className="practice-button practice-button-primary" onClick={startAnother}>Start another practice</button>
           </div>
         </div>
       </main>
@@ -941,17 +938,16 @@ export default function InterviewExperiencePage() {
       <div className="practice-wrap iv-session">
         <div className="practice-session-top">
           <button type="button" className="practice-back" onClick={() => setConfirm("exit")}><ArrowLeft size={16} aria-hidden="true" /> Exit interview</button>
-          <span className="iv-session-field">{getRoundLabel(roundType)} <span aria-hidden="true">·</span> {domain}</span>
+          <span className="iv-session-field">{getRoundLabel(roundType)} <span aria-hidden="true">/</span> {domain}</span>
           <div className={`iv-timer${secondsLeft <= 60 ? " urgent" : ""}`} role="timer" aria-label={`${formatTime(secondsLeft)} left`}><Clock3 size={16} aria-hidden="true" /> {formatTime(secondsLeft)} left</div>
         </div>
 
-        <div className="practice-progress-label"><span>Question {questionIndex + 1} of {questions.length}</span><span>{duration}-minute session · {answeredCount} done</span></div>
+        <div className="practice-progress-label"><span>Question {questionIndex + 1} of {questions.length}</span><span>{duration}-minute session, {answeredCount} done</span></div>
         <div className="practice-progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
 
         <div className="iv-live-layout">
           <section className="iv-live-main">
             <div className="iv-question-card">
-              <span className="practice-eyebrow">Your interviewer asks</span>
               <h1>{questions[questionIndex]}</h1>
               <p className="practice-hint"><Volume2 size={14} aria-hidden="true" /> The question is read aloud. Answer in your own words.</p>
             </div>
@@ -969,13 +965,13 @@ export default function InterviewExperiencePage() {
               </Suspense>
             </div>
             <label className="practice-field iv-answer">
-              <span>Your answer <small>{isRecording ? "Recording — your words are added below when speech-to-text is supported" : "Speak with Record, or type your response"}</small></span>
+              <span>Your answer <small>{isRecording ? "Recording: your words are added below when speech-to-text is supported" : "Speak with Record, or type your response"}</small></span>
               <textarea value={answer} onChange={(event) => setAnswerText(event.target.value)} placeholder="Your spoken transcript or typed answer appears here…" rows={5} />
             </label>
             <Notice notice={notice} role="status" />
             <div className="practice-question-actions iv-answer-actions">
               <button type="button" className="practice-button practice-button-primary" onClick={saveAndContinue} disabled={isRecording || isSaving}>
-                {isSaving ? "Saving…" : isLast ? "Finish interview" : "Save & next"} <ArrowRight size={16} aria-hidden="true" />
+                {isSaving ? "Saving…" : isLast ? "Finish interview" : "Save & next"}
               </button>
               <button type="button" className="practice-button practice-button-secondary" onClick={() => commitAnswer({ answer: "", skipped: true })} disabled={isRecording || isSaving}>
                 <SkipForward size={15} aria-hidden="true" /> Skip question

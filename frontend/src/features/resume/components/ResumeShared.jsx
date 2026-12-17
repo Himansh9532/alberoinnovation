@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, FileUp, Info, LoaderCircle, XCircle } from "lucide-react";
+import ScoreRule from "../../../components/shared/ScoreRule.jsx";
 import { validateResumeText } from "../../../../../shared/resume-validation.js";
 import { scoreBand } from "../../../../../shared/ats/ats-engine.js";
 import { extractResumeFile } from "../services/resume-extract.js";
@@ -59,10 +60,10 @@ export function ResumeUpload({ onLoaded, hasResume = false, compact = false }) {
         onDrop={(event) => { event.preventDefault(); setDragging(false); void handleFile(event.dataTransfer.files?.[0]); }}
       >
         <input type="file" accept={ACCEPT} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void handleFile(file); }} />
-        <span className="rs-upload-icon" aria-hidden="true">{busy ? <LoaderCircle size={20} className="rs-spin" /> : <FileUp size={20} />}</span>
+        <span className="rs-upload-icon" aria-hidden="true">{busy ? <LoaderCircle size={20} className="rs-spin" /> : <FileUp size={20} aria-hidden="true" />}</span>
         <span className="rs-upload-copy">
           <strong>{busy ? "Reading your resume…" : hasResume ? "Replace resume" : "Upload your resume"}</strong>
-          <small>{busy ? "Text is extracted on this device." : "PDF, DOCX or TXT · up to 8 MB · drag and drop or browse"}</small>
+          <small>{busy ? "Text is extracted on this device." : "PDF, DOCX or TXT, up to 8 MB, drag and drop or browse"}</small>
         </span>
       </label>
       {error && <Message tone="error">{error}</Message>}
@@ -70,19 +71,7 @@ export function ResumeUpload({ onLoaded, hasResume = false, compact = false }) {
   );
 }
 
-export function ScoreRing({ score, label, size = 132 }) {
-  const band = scoreBand(score);
-  const circumference = 2 * Math.PI * 52;
-  return (
-    <div className={`rs-ring rs-ring--${band}`} style={{ width: size, height: size }} role="img" aria-label={`${label}: ${score} out of 100`}>
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="52" className="rs-ring-track" />
-        <circle cx="60" cy="60" r="52" className="rs-ring-value" strokeDasharray={`${(circumference * score) / 100} ${circumference}`} transform="rotate(-90 60 60)" />
-      </svg>
-      <span><strong>{score}</strong><small>/ 100</small></span>
-    </div>
-  );
-}
+const SCORE_TONES = { excellent: "good", strong: "good", fair: "fair", low: "low" };
 
 const PRIORITY_LABEL = { critical: "Fix first", high: "High", medium: "Medium", low: "Polish" };
 const TIER_LABEL = { required: "Required", important: "Important", preferred: "Nice to have" };
@@ -136,19 +125,19 @@ export function AtsReport({ result, title }) {
   return (
     <div className="rs-report">
       <div className="rs-report-head">
-        <ScoreRing score={result.score} label={title} />
+        <ScoreRule value={result.score} target={75} tone={SCORE_TONES[scoreBand(result.score)]} label={title} />
         <div>
-          <span className="rs-eyebrow">{title}</span>
           <h3>{result.verdict.label}</h3>
+          <p className="rs-muted">{title}</p>
           <p>{result.verdict.summary}</p>
-          {result.job?.title && <p className="rs-muted">Role detected: <strong>{result.job.title}</strong>{result.job.minYears ? ` · asks for ${result.job.minYears}+ years` : result.job.fresherFriendly ? " · open to freshers" : ""}</p>}
+          {result.job?.title && <p className="rs-muted">Role detected: <strong>{result.job.title}</strong>{result.job.minYears ? `, asks for ${result.job.minYears}+ years` : result.job.fresherFriendly ? ", open to freshers" : ""}</p>}
         </div>
       </div>
 
       {result.knockouts?.length > 0 && (
         <div className="rs-knockouts">
           <h4><AlertTriangle size={16} aria-hidden="true" /> Possible automatic rejections</h4>
-          <ul>{result.knockouts.map((item) => <li key={item.id}><strong>{item.title}</strong> — {item.detail}</li>)}</ul>
+          <ul>{result.knockouts.map((item) => <li key={item.id}><strong>{item.title}:</strong> {item.detail}</li>)}</ul>
         </div>
       )}
 

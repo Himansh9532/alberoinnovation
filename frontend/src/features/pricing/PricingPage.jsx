@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getFirebaseIdToken } from "../auth/services/firebaseAuth";
 import { readJsonResponse } from "../auth/services/http-response.js";
@@ -39,7 +38,7 @@ const PLANS = [
     name: "Free",
     description: "Everything you need to start preparing for placements.",
     features: [
-      "ATS Resume Checker — unlimited, runs in your browser",
+      "Unlimited ATS Resume Checker, runs in your browser",
       "Resume builder and saved resumes",
       "AI resume review, job match and tailoring (sign-in required)",
       "1 AI mock interview or skill assessment, with AI feedback (one-time)",
@@ -195,7 +194,7 @@ export default function PricingPage({ user, onLogout }) {
         amount: order.amount,
         currency: order.currency,
         name: "Albero Recruitment AI",
-        description: `${planName} plan · ${termLabel(months)}`,
+        description: `${planName} plan, ${termLabel(months)}`,
         order_id: order.orderId,
         prefill: { email: user.email || undefined, name: user.name || undefined },
         handler: async (payment) => {
@@ -212,7 +211,7 @@ export default function PricingPage({ user, onLogout }) {
               ? "Your payment receipt has been emailed to you."
               : verification.receiptEmailPending
                 ? "Your payment receipt email is on its way; check your inbox shortly."
-                : `Your receipt couldn't be emailed yet — contact us at ${CONTACT_EMAIL} if you need it.`;
+                : `Your receipt couldn't be emailed yet. Contact us at ${CONTACT_EMAIL} if you need it.`;
             showNotice(planId, "success", `${planName} is active for ${termLabel(months)}. Thank you! ${receiptStatus}`, "dashboard");
             setRefreshUsage((current) => current + 1);
           } catch (error) {
@@ -227,10 +226,10 @@ export default function PricingPage({ user, onLogout }) {
             setNotice((current) => (current?.planId === planId && current.tone === "info" ? null : current));
           },
         },
-        theme: { color: "#0049F5" },
+        theme: { color: "#01101f" },
       });
       checkout.on("payment.failed", () => {
-        showNotice(planId, "error", "Payment didn't go through. No plan was activated — you can try again or use a different payment method.");
+        showNotice(planId, "error", "Payment didn't go through. No plan was activated. You can try again or use a different payment method.");
         setCheckoutPlan("");
       });
       checkout.open();
@@ -251,12 +250,12 @@ export default function PricingPage({ user, onLogout }) {
   const renderAction = (plan) => {
     if (plan.id === "free") {
       if (!user) {
-        return <Link to="/register" className="secondary-button pricing-plan-action">Get started free <ArrowRight size={16} aria-hidden="true" /></Link>;
+        return <Link to="/register" className="secondary-button pricing-plan-action">Create free account</Link>;
       }
       return (
         <>
           {currentPlanId === "free" && <span className="pricing-current-badge">Current plan</span>}
-          <Link to="/dashboard" className="secondary-button pricing-plan-action">Go to dashboard <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/dashboard" className="secondary-button pricing-plan-action">Go to dashboard</Link>
         </>
       );
     }
@@ -267,16 +266,15 @@ export default function PricingPage({ user, onLogout }) {
       <>
         {isCurrent && <span className="pricing-current-badge">Current plan</span>}
         <button type="button" className={plan.featured ? "primary-button pricing-plan-action" : "secondary-button pricing-plan-action"} onClick={() => startCheckout(plan.id, billingMonths)} disabled={Boolean(checkoutPlan)} aria-describedby={notice?.planId === plan.id ? `pricing-notice-${plan.id}` : undefined}>
-          {label} <ArrowRight size={16} aria-hidden="true" />
+          {label}
         </button>
       </>
     );
   };
 
   return (
-    <main className="page-shell pricing-page">
+    <main className="page-shell pricing-page proof">
       <section className="pricing-hero wrap">
-        <span className="eyebrow">Simple, transparent pricing</span>
         <h1>Choose the support that fits your next step.</h1>
         <p>Start free with the ATS Resume Checker and resume tools. Upgrade for more AI mock interviews, skill assessments and research help. Paid plans are one-time payments in rupees and never auto-renew.</p>
       </section>
@@ -295,14 +293,17 @@ export default function PricingPage({ user, onLogout }) {
           const price = plan.id === "free" ? 0 : PLAN_PRICES_INR[plan.id][billingMonths];
           return (
             <article key={plan.id} className={`pricing-plan-card${plan.featured ? " featured" : ""}${currentPlanId === plan.id ? " current" : ""}`} aria-labelledby={`pricing-plan-${plan.id}`}>
-              {plan.featured && <span className="pricing-popular">Most popular</span>}
-              <h2 id={`pricing-plan-${plan.id}`}>{plan.name}</h2>
+              <div className="pricing-plan-name">
+                <h2 id={`pricing-plan-${plan.id}`}>{plan.name}</h2>
+                {plan.featured && <span className="pricing-popular">Most popular</span>}
+              </div>
               <p className="pricing-plan-description">{plan.description}</p>
               <p className="pricing-plan-price">
                 <strong>₹{price.toLocaleString("en-IN")}</strong>
                 <span>{plan.id === "free" ? "forever" : `for ${termLabel(billingMonths)}`}</span>
               </p>
-              {plan.id !== "free" && <p className="pricing-monthly-equivalent">≈ ₹{Math.round(price / billingMonths).toLocaleString("en-IN")} per month · one-time payment</p>}
+              <p className="pricing-monthly-equivalent">{plan.id !== "free" && <>About ₹{Math.round(price / billingMonths).toLocaleString("en-IN")} per month, one-time payment</>}</p>
+              <div className="pricing-plan-buy">
               {renderAction(plan)}
               {notice?.planId === plan.id && (
                 <div ref={noticeRef} id={`pricing-notice-${plan.id}`} className={`pricing-card-notice pricing-card-notice--${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"} aria-live="polite">
@@ -310,9 +311,10 @@ export default function PricingPage({ user, onLogout }) {
                   {renderNoticeAction(notice.action)}
                 </div>
               )}
+              </div>
               <ul className="pricing-feature-list">
                 {plan.features.map((feature) => (
-                  <li key={feature}><Check size={16} aria-hidden="true" />{feature}</li>
+                  <li key={feature}>{feature}</li>
                 ))}
               </ul>
             </article>
@@ -327,15 +329,16 @@ export default function PricingPage({ user, onLogout }) {
               {usage.plan === "free" ? (
                 <span>Free practice session: {usage.freeUsed ? "used" : "available"} (one AI mock interview or skill assessment)</span>
               ) : (
-                <span>{formatUsageMonth(usage.month)}: {usage.usage.interviews.used}/{usage.usage.interviews.limit} interviews · {usage.usage.assessments.used}/{usage.usage.assessments.limit} assessments · {usage.usage.research.used}/{usage.usage.research.limit} AI paper requests</span>
+                <span>{formatUsageMonth(usage.month)}: {usage.usage.interviews.used}/{usage.usage.interviews.limit} interviews, {usage.usage.assessments.used}/{usage.usage.assessments.limit} assessments, {usage.usage.research.used}/{usage.usage.research.limit} AI paper requests</span>
               )}
               {usage.expiresAt && <span>Valid until {new Date(usage.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>}
             </>
-          ) : <span>{usageError || "Loading your current plan..."}</span>}
+          ) : <span>{usageError || "Loading your current plan…"}</span>}
         </section>
       )}
-      <section className="wrap pricing-faq" aria-labelledby="pricing-faq-title">
+      <section className="wrap pricing-faq mk-split" aria-labelledby="pricing-faq-title">
         <h2 id="pricing-faq-title">Pricing questions</h2>
+        <div className="mk-faqs">
         {FAQS.map((faq) => (
           <details key={faq.question}>
             <summary>{faq.question}</summary>
@@ -345,8 +348,9 @@ export default function PricingPage({ user, onLogout }) {
             </p>
           </details>
         ))}
+        </div>
       </section>
-      <p className="wrap pricing-disclaimer">Prices are in Indian rupees (₹). Paid plans are one-time purchases and do not auto-renew. Monthly limits reset on the 1st of every month. The Free plan includes one AI practice session per account (an interview or an assessment).</p>
+      <p className="wrap pricing-disclaimer"><span>Prices are in Indian rupees (₹). Paid plans are one-time purchases and do not auto-renew. Monthly limits reset on the 1st of every month. The Free plan includes one AI practice session per account (an interview or an assessment).</span></p>
     </main>
   );
 }

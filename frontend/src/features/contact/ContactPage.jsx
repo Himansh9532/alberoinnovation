@@ -1,6 +1,5 @@
 import { useState } from "react";
 import "./contact.css";
-import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Send } from "lucide-react";
 import { apiUrl } from "../../services/api-client.js";
 import { readJsonResponse } from "../auth/services/http-response.js";
 
@@ -45,35 +44,23 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="page-shell contact-page">
+    <main className="page-shell contact-page proof">
       <section className="contact-hero wrap">
         <div className="contact-intro">
-          <span className="eyebrow">Contact us</span>
           <h1>We'd love to hear from you.</h1>
           <p>Have a question, feedback, or an idea to share? Reach out to our team and we'll be glad to help.</p>
-          <div className="contact-details" aria-label="Contact details">
-            <a className="contact-detail-card" href={`mailto:${CONTACT_EMAIL}`}>
-              <span className="contact-detail-icon"><Mail size={19} aria-hidden="true" /></span>
-              <span><small>Email us</small><strong>{CONTACT_EMAIL}</strong></span>
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </a>
-            <a className="contact-detail-card" href={`tel:${CONTACT_PHONE_TEL}`}>
-              <span className="contact-detail-icon"><Phone size={19} aria-hidden="true" /></span>
-              <span><small>Call us</small><strong>{CONTACT_PHONE_DISPLAY}</strong></span>
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </a>
-            <div className="contact-detail-card">
-              <span className="contact-detail-icon"><MapPin size={19} aria-hidden="true" /></span>
-              <span><small>Our location</small><strong>Noida, Uttar Pradesh, India</strong></span>
-            </div>
-          </div>
+          <dl className="contact-details">
+            <div><dt>Email us</dt><dd><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></dd></div>
+            <div><dt>Call us</dt><dd><a href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE_DISPLAY}</a></dd></div>
+            <div><dt>Our location</dt><dd>Noida, Uttar Pradesh, India</dd></div>
+          </dl>
         </div>
 
         <div className="contact-form-side">
-          <section className="contact-form-card" aria-labelledby="contact-form-title">
+          <section className="contact-form-card crop" aria-labelledby="contact-form-title">
             <div className="contact-form-heading">
-              <span className="contact-form-mark"><Send size={18} aria-hidden="true" /></span>
-              <div><h2 id="contact-form-title">Send us a message</h2><p>Share a few details and our team will get back to you.</p></div>
+              <h2 id="contact-form-title">Send us a message</h2>
+              <p>Share a few details and our team will get back to you.</p>
             </div>
             <form className="contact-form" onSubmit={handleSubmit}>
               <div className="contact-form-row">
@@ -91,7 +78,7 @@ export default function ContactPage() {
               </label>
               <label className="field"><span>Your message</span><textarea className="auth-input contact-message-input" name="message" rows="5" placeholder="Tell us how we can help..." required /></label>
               <button type="submit" className="primary-button contact-submit" disabled={submitState.status === "sending"}>
-                {submitState.status === "sending" ? "Sending..." : "Send message"} <ArrowRight size={17} aria-hidden="true" />
+                {submitState.status === "sending" ? "Sending..." : "Send message"}
               </button>
               <p className="contact-form-fallback">Prefer email? Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
               {submitState.message && (

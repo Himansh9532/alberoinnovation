@@ -51,7 +51,7 @@ export const RESOURCES = [
   {
     id: "khan-academy", name: "Khan Academy", provider: "Khan Academy", url: "https://www.khanacademy.org/", type: "course",
     fields: ["all"], cost: "Free",
-    description: "Clear lessons in maths, statistics, science, economics, finance and computing — good for strengthening basics.",
+    description: "Clear lessons in maths, statistics, science, economics, finance and computing: good for strengthening basics.",
     skills: ["Statistics", "Accounting", "Financial Analysis", "Molecular Biology", "Microbiology", "Analytical Skills"],
   },
   {
@@ -137,7 +137,7 @@ export const RESOURCES = [
   {
     id: "leetcode", name: "LeetCode", provider: "LeetCode", url: "https://leetcode.com/", type: "practice",
     fields: ["engineering"], cost: "Free tier; premium optional",
-    description: "Coding problems by topic and difficulty — the standard practice ground for online coding rounds.",
+    description: "Coding problems by topic and difficulty: the standard practice ground for online coding rounds.",
     skills: ["Data Structures & Algorithms", "Problem Solving", "SQL", "Java", "Python", "C++"],
   },
   {
@@ -149,7 +149,7 @@ export const RESOURCES = [
   {
     id: "sqlbolt", name: "SQLBolt", provider: "SQLBolt", url: "https://sqlbolt.com/", type: "practice",
     fields: ["engineering", "business", "science"], cost: "Free",
-    description: "Short interactive SQL lessons with exercises in the browser — a quick start for analysts.",
+    description: "Short interactive SQL lessons with exercises in the browser: a quick start for analysts.",
     skills: ["SQL", "DBMS", "Data Analysis"],
   },
   {
@@ -161,7 +161,7 @@ export const RESOURCES = [
   {
     id: "material-design", name: "Material Design", provider: "Google", url: "https://m3.material.io/", type: "reference",
     fields: ["design"], cost: "Free",
-    description: "Google's design system guidelines — useful for learning layout, components and accessible UI patterns.",
+    description: "Google's design system guidelines: useful for learning layout, components and accessible UI patterns.",
     skills: ["UI Design", "Design Systems", "Web Accessibility", "UX Design"],
   },
   {
@@ -219,7 +219,7 @@ export const RESOURCES = [
   {
     id: "ctet", name: "CTET", provider: "CBSE", url: "https://ctet.nic.in/", type: "aptitude",
     fields: ["education"], cost: "Official exam site",
-    description: "Official site of the Central Teacher Eligibility Test — notifications, syllabus and results.",
+    description: "Official site of the Central Teacher Eligibility Test: notifications, syllabus and results.",
     skills: ["Teaching", "Lesson Planning", "Classroom Management"],
   },
   {
@@ -233,7 +233,7 @@ export const RESOURCES = [
   {
     id: "data-gov-in", name: "Open Government Data Platform", provider: "Government of India", url: "https://data.gov.in/", type: "reference",
     fields: ["all"], cost: "Free",
-    description: "Open datasets from Indian ministries and states — good raw material for analysis and policy projects.",
+    description: "Open datasets from Indian ministries and states: good raw material for analysis and policy projects.",
     skills: ["Data Analysis", "Data Visualization", "Excel", "Policy Analysis", "Statistics"],
   },
   {
@@ -245,13 +245,13 @@ export const RESOURCES = [
   {
     id: "prs", name: "PRS Legislative Research", provider: "PRS Legislative Research", url: "https://prsindia.org/", type: "reference",
     fields: ["law", "education"], cost: "Free",
-    description: "Bill summaries, budget analyses and state legislative data — a strong base for policy research.",
+    description: "Bill summaries, budget analyses and state legislative data: a strong base for policy research.",
     skills: ["Policy Analysis", "Research", "Legal Research"],
   },
   {
     id: "ncbi", name: "NCBI", provider: "US National Library of Medicine", url: "https://www.ncbi.nlm.nih.gov/", type: "reference",
     fields: ["healthcare", "science"], cost: "Free",
-    description: "PubMed, GenBank, GEO and BLAST — the core databases for life-science research and bioinformatics.",
+    description: "PubMed, GenBank, GEO and BLAST: the core databases for life-science research and bioinformatics.",
     skills: ["Molecular Biology", "Research", "Scientific Writing", "Clinical Research"],
   },
   {

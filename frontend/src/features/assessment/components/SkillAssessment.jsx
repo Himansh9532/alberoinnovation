@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { academicPaths } from "../../../data/academic-paths";
 import { getCurrentUserEmail } from "../../../data/dashboardActivity";
@@ -169,7 +169,7 @@ export default function SkillAssessment() {
     const evaluation = response.data?.result;
     if (!response.ok || !evaluation || !Array.isArray(evaluation.review)) {
       setStage("quiz");
-      setNotice(response.ok ? { message: "Your answers couldn't be scored just now. Please submit again." } : { ...response, message: `${response.message} Your answers are saved — submit again when ready.` });
+      setNotice(response.ok ? { message: "Your answers couldn't be scored just now. Please submit again." } : { ...response, message: `${response.message} Your answers are saved. Submit again when ready.` });
       return;
     }
     const record = {
@@ -252,15 +252,14 @@ export default function SkillAssessment() {
           <Link to="/assessment" className="practice-back"><ArrowLeft size={16} aria-hidden="true" /> Back to Skill Assessment</Link>
           {resumable && (
             <div className="practice-resume-banner" role="status">
-              <div><strong>You have an unfinished assessment</strong><span>{resumable.domain} · {resumable.answers?.filter((value) => value !== null).length || 0} of {resumable.questions.length} answered</span></div>
+              <div><strong>You have an unfinished assessment</strong><span>{resumable.domain}, {resumable.answers?.filter((value) => value !== null).length || 0} of {resumable.questions.length} answered</span></div>
               <div className="practice-question-actions">
                 <button type="button" className="practice-button practice-button-primary" onClick={() => restoreSession(resumable)}>Resume</button>
                 <button type="button" className="practice-button practice-button-ghost" onClick={discardSession}>Discard</button>
               </div>
             </div>
           )}
-          <section className="practice-card">
-            <span className="practice-eyebrow">Skill assessment</span>
+          <section className="practice-card crop">
             <h1>Choose what you want to assess.</h1>
             <p className="practice-lead">Pick your study path and the AI will create {QUESTION_COUNT} multiple-choice questions for your field. You'll see your score, a topic-wise breakdown and explanations when you finish.</p>
             <form className="practice-form" onSubmit={startAssessment}>
@@ -287,13 +286,13 @@ export default function SkillAssessment() {
               </label>
               <ul className="practice-facts">
                 <li>{QUESTION_COUNT} multiple-choice questions</li>
-                <li>About 20–25 minutes, no timer</li>
+                <li>About 20 to 25 minutes, no timer</li>
                 <li>Uses 1 practice credit; AI feedback retries are free</li>
               </ul>
               <Notice notice={notice} />
               <div className="practice-question-actions">
                 <button type="submit" className="practice-button practice-button-primary practice-button-large" disabled={isGenerating}>
-                  {isGenerating ? <><LoaderCircle className="practice-spin" size={17} aria-hidden="true" /> Creating your questions…</> : <>Start assessment <ArrowRight size={17} aria-hidden="true" /></>}
+                  {isGenerating ? <><LoaderCircle className="practice-spin" size={17} aria-hidden="true" /> Creating your questions…</> : <>Start assessment</>}
                 </button>
                 {isGenerating && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
               </div>
@@ -318,11 +317,11 @@ export default function SkillAssessment() {
             <button type="button" className="practice-back" onClick={() => setConfirm("exit")}><ArrowLeft size={16} aria-hidden="true" /> Exit assessment</button>
             <span>{branch} <span aria-hidden="true">/</span> {domain}</span>
           </div>
-          <section className="practice-card assessment-quiz">
+          <section className="practice-card crop assessment-quiz">
             <div className="practice-progress-label"><span>Question {questionIndex + 1} of {questions.length}</span><span>{answeredCount} answered</span></div>
             <div className="practice-progress" aria-hidden="true"><span style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} /></div>
-            {currentQuestion.topic && <span className="practice-eyebrow">{currentQuestion.topic}</span>}
             <h1 className="assessment-question">{currentQuestion.question}</h1>
+            {currentQuestion.topic && <p className="practice-context">Topic: {currentQuestion.topic}</p>}
             <div className="practice-options" role="radiogroup" aria-label={`Answers for question ${questionIndex + 1}`}>
               {currentQuestion.options.map((option, optionIndex) => (
                 <button key={`${optionIndex}-${option}`} type="button" role="radio" aria-checked={answers[questionIndex] === optionIndex} className={`practice-option${answers[questionIndex] === optionIndex ? " selected" : ""}`} onClick={() => chooseAnswer(optionIndex)} disabled={submitting}>
@@ -339,7 +338,7 @@ export default function SkillAssessment() {
                   {submitting ? <><LoaderCircle className="practice-spin" size={16} aria-hidden="true" /> Scoring your answers…</> : <>Submit assessment <Check size={16} aria-hidden="true" /></>}
                 </button>
               ) : (
-                <button type="button" className="practice-button practice-button-primary" onClick={() => setQuestionIndex((current) => current + 1)} disabled={answers[questionIndex] === null}>Next question <ArrowRight size={16} aria-hidden="true" /></button>
+                <button type="button" className="practice-button practice-button-primary" onClick={() => setQuestionIndex((current) => current + 1)} disabled={answers[questionIndex] === null}>Next question</button>
               )}
             </div>
             {submitting && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
@@ -366,9 +365,8 @@ export default function SkillAssessment() {
       <div className="practice-wrap">
         <Link to="/assessment" className="practice-back"><ArrowLeft size={16} aria-hidden="true" /> Back to Skill Assessment</Link>
         <header className="practice-page-header">
-          <span className="practice-eyebrow">Assessment complete</span>
           <h1>Your {domain} result</h1>
-          <p className="practice-lead">{branch} · {course} · {result.totalQuestions} questions. Saved to your practice history on this device.</p>
+          <p className="practice-lead">{branch}, {course}, {result.totalQuestions} questions. Saved to your practice history on this device.</p>
         </header>
         <Notice notice={notice} />
         <AssessmentResultDetails result={result} onRetryFeedback={retryFeedback} isRetryingFeedback={isRetryingFeedback} feedbackNotice={feedbackNotice} />

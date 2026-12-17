@@ -271,7 +271,7 @@ function App() {
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Navbar user={session} onLogout={handleLogout} />
-      <div className="page-main" id="main-content" tabIndex={-1}>
+      <div className={session ? "page-main" : "page-main site-page"} id="main-content" tabIndex={-1}>
         <Suspense fallback={routeFallback}>
         <Routes>
           <Route path="/" element={session ? <DashboardPage user={session} /> : <HomePage />} />

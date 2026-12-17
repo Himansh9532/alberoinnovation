@@ -104,7 +104,6 @@ function LegalDocument({ title, description, sections }) {
     <main className="page-shell legal-page">
       <article className="wrap legal-document">
         <header className="legal-heading">
-          <span className="eyebrow">Albero Recruitment AI · Legal</span>
           <h1>{title}</h1>
           <p>{description}</p>
           <p className="legal-updated">Last updated: December 2, 2026</p>

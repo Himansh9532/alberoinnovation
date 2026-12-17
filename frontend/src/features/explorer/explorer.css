@@ -1,25 +1,14 @@
+/* Hallmark · shape: app screens · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
 /* Career Explorer + Learning Resources (exp-*). */
 
 .exp-page {
-  background: var(--bg-page);
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 .exp-wrap {
   display: grid;
-  gap: 24px;
+  gap: var(--space-xl);
   min-width: 0;
-  margin: 0 auto;
-}
-
-.exp-eyebrow {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--label);
 }
 
 .exp-header {
@@ -27,23 +16,20 @@
 }
 
 .exp-header h1 {
-  margin: 6px 0 8px;
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  line-height: 1.15;
-  color: var(--ink);
+  margin: 0 0 var(--space-xs);
+  color: var(--color-ink);
 }
 
 .exp-header p {
   margin: 0;
-  color: var(--muted);
+  color: var(--color-ink-2);
 }
 
 .exp-step {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-sm);
   font-family: var(--font-display);
-  font-size: 1.1rem;
-  color: var(--ink);
+  font-size: var(--text-xl);
+  color: var(--color-ink);
 }
 
 .exp-step:focus,
@@ -53,164 +39,150 @@
 
 .exp-muted {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.92rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .exp-note {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
+  margin: var(--space-sm) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 
 /* Field and role pickers */
 .exp-field-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .exp-field,
 .exp-role-option {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
+  padding: var(--space-md);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-hi);
+  color: var(--color-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
 .exp-field:hover,
 .exp-role-option:hover {
-  border-color: var(--accent);
+  border-color: var(--color-ink);
 }
 
 .exp-field.is-selected,
 .exp-role-option.is-selected {
-  border-color: var(--accent);
-  background: var(--nav-active-bg);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.exp-field:focus-visible,
-.exp-role-option:focus-visible,
-.exp-chip:focus-visible,
-.exp-link-button:focus-visible,
-.exp-inline-link:focus-visible,
-.exp-external-link:focus-visible,
-.exp-search input:focus-visible,
-.exp-select select:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  border-color: var(--color-ink);
+  background: var(--color-paper-2);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
 }
 
 .exp-field-icon {
+  justify-self: start;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius);
-  background: var(--track);
-  color: var(--accent);
+  color: var(--color-ink-2);
 }
 
 .exp-field small,
 .exp-role-option small {
-  color: var(--muted);
+  color: var(--color-muted);
   line-height: 1.4;
 }
 
 .exp-field-count {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--label);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .exp-role-grid-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-sm);
 }
 
 /* Role detail */
 .exp-role {
   display: grid;
-  gap: 16px;
+  gap: var(--space-xl);
   min-width: 0;
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
+  padding-top: var(--space-2xs);
+  border-top: 0;
 }
 
 .exp-role-head {
-  padding-top: 16px;
+  padding: var(--space-xl);
+  background: var(--color-paper-hi);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sheet);
 }
 
 .exp-role-head h2 {
-  margin: 6px 0 4px;
+  margin: 0 0 var(--space-2xs);
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  color: var(--ink);
+  font-size: var(--text-2xl);
+  color: var(--color-ink);
   scroll-margin-top: 80px;
 }
 
 .exp-role-head p {
   max-width: 75ch;
-  margin: 6px 0 0;
-  color: var(--muted);
+  margin: var(--space-xs) 0 0;
+  color: var(--color-muted);
 }
 
 .exp-also {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 .exp-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 
 .exp-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 14px;
+  gap: var(--space-xs);
+  padding: 0 var(--space-md);
   text-decoration: none;
 }
 
 .exp-role-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-xl);
   align-items: start;
 }
 
 .exp-panel {
   min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--space-md) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-ink);
 }
 
 .exp-panel h3,
 .exp-roadmap h3 {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-sm);
   font-family: var(--font-display);
-  font-size: 1.02rem;
-  color: var(--ink);
+  font-size: var(--text-xl);
+  color: var(--color-ink);
 }
 
 .exp-panel h3:not(:first-child) {
-  margin-top: 18px;
+  margin-top: var(--space-md);
 }
 
 .exp-panel-head {
@@ -218,8 +190,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-sm);
 }
 
 .exp-panel-head h3 {
@@ -230,11 +202,12 @@
 .exp-external-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-  border-radius: var(--radius);
+  gap: var(--space-2xs);
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  border-radius: var(--radius-card);
+  text-decoration-color: var(--color-muted);
 }
 
 .exp-inline-link:hover,
@@ -243,31 +216,30 @@
 }
 
 .exp-coverage {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-sm);
 }
 
 .exp-coverage p {
-  margin: 6px 0 0;
-  font-size: 0.92rem;
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
 }
 
 .exp-coverage-bar {
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--track);
+  height: 4px;
+  background: var(--color-paper-3);
   overflow: hidden;
 }
 
 .exp-coverage-bar span {
   display: block;
   height: 100%;
-  background: var(--success);
+  background: var(--color-success);
 }
 
 .exp-skill-list {
   display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: 0;
+  margin: var(--space-sm) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -277,10 +249,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "icon name tier" "icon status status";
   align-items: center;
-  column-gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  column-gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-top: 1px solid var(--color-rule);
 }
 
 .exp-skill-icon {
@@ -289,47 +261,46 @@
 
 .exp-skill-name {
   grid-area: name;
-  font-weight: 600;
+  font-weight: 500;
   min-width: 0;
 }
 
 .exp-skill-tier {
   grid-area: tier;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--label);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .exp-skill-status {
   grid-area: status;
-  font-size: 0.82rem;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .exp-skill-matched .exp-skill-icon {
-  color: var(--success);
+  color: var(--color-success);
 }
 
 .exp-skill-related .exp-skill-icon {
-  color: var(--warning);
+  color: var(--color-warning);
 }
 
 .exp-skill-missing .exp-skill-icon {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 
 .exp-bullets {
   display: grid;
-  gap: 6px;
+  gap: var(--space-xs);
   margin: 0;
-  padding-left: 18px;
-  color: var(--ink);
-  font-size: 0.93rem;
+  padding-left: var(--space-md);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
 }
 
 .exp-credentials {
   display: grid;
-  gap: 10px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -337,19 +308,19 @@
 
 .exp-credentials li {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3xs);
 }
 
 .exp-credentials span,
 .exp-credentials small {
-  color: var(--muted);
-  font-size: 0.85rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .exp-stages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-lg);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -358,36 +329,31 @@
 
 .exp-stage {
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--space-md) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-ink);
 }
 
 .exp-stage-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--label);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 
 .exp-stage h4 {
-  margin: 4px 0 2px;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  color: var(--ink);
+  margin: var(--space-2xs) 0 var(--space-3xs);
+  font-size: var(--text-md);
+  color: var(--color-ink);
+  font-weight: 500;
 }
 
 .exp-stage .exp-muted {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-sm);
 }
 
 .exp-mini-resources {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0 var(--space-lg);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -397,10 +363,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border: 0;
+  border-top: 1px solid var(--color-rule);
 }
 
 .exp-mini-resources div {
@@ -409,28 +375,28 @@
 }
 
 .exp-mini-resources small {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 
 /* Resources page */
 .exp-filters {
   display: grid;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .exp-filter-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .exp-search,
 .exp-select {
   display: grid;
-  gap: 4px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ink);
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
 }
 
 .exp-search-box {
@@ -443,26 +409,26 @@
   top: 50%;
   left: 12px;
   transform: translateY(-50%);
-  color: var(--muted);
+  color: var(--color-muted);
   pointer-events: none;
 }
 
-/* Border/background come from the global .page-shell input rule. */
-.exp-search-box input {
+/* Border and background come from the shared field rule; the icon needs the left inset. */
+.page-shell .exp-search-box input[type] {
   width: 100%;
   min-height: 44px;
-  padding: 0 12px 0 36px;
+  padding: 0 var(--space-sm) 0 var(--space-xl);
   font: inherit;
   font-weight: 400;
 }
 
 .exp-select select {
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-hi);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 400;
 }
@@ -470,104 +436,104 @@
 .exp-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .exp-chip {
   min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-rule);
   border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--color-paper-hi);
+  color: var(--color-ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   cursor: pointer;
+  border-color: var(--color-muted);
 }
 
 .exp-chip:hover {
-  border-color: var(--accent);
+  border-color: var(--color-ink);
 }
 
 .exp-chip.is-selected {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper-hi);
 }
 
 .exp-link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--color-ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   text-decoration: underline;
 }
 
 .exp-resource-group h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-sm);
   font-family: var(--font-display);
-  font-size: 1.15rem;
-  color: var(--ink);
+  font-size: var(--text-xl);
+  color: var(--color-ink);
 }
 
 .exp-resource-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0 var(--space-lg);
 }
 
 .exp-resource {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-xs);
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--space-md) 0;
+  border: 0;
+  border-top: 1px solid var(--color-rule);
 }
 
 .exp-resource-top h3 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.02rem;
-  color: var(--ink);
+  font-size: var(--text-md);
+  color: var(--color-ink);
+  font-weight: 500;
 }
 
 .exp-resource-top span {
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 
 .exp-resource p {
   margin: 0;
-  color: var(--ink);
-  font-size: 0.92rem;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
 }
 
 .exp-resource .exp-resource-cost {
-  color: var(--muted);
-  font-size: 0.82rem;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 
 .exp-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .exp-tags li {
-  padding: 2px 8px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--track);
-  color: var(--label);
-  font-size: 0.75rem;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .exp-resource .exp-external-link {
@@ -584,14 +550,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-md);
 }
 
 .exp-cta h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-2xs);
   font-family: var(--font-display);
-  font-size: 1.1rem;
-  color: var(--ink);
+  font-size: var(--text-xl);
+  color: var(--color-ink);
 }
 
 @media (max-width: 1180px) {
@@ -624,4 +590,12 @@
   .exp-actions .exp-button {
     width: 100%;
   }
+}
+
+.exp-field:active,
+.exp-role-option:active,
+.exp-chip:active { background: var(--color-paper-3); }
+@media (max-width: 40rem) {
+  .exp-role-head { padding: var(--space-lg) var(--space-md); }
+  .exp-role-head.crop { --crop-offset: 10px; --crop-length: 7px; }
 }

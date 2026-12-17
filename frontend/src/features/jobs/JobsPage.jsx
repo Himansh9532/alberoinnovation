@@ -78,7 +78,6 @@ export default function JobsPage({ user }) {
       </nav>
       <header className="rs-page-head">
         <div>
-          <span className="rs-eyebrow">Jobs</span>
           <h1>{title}</h1>
           <p>{intro}</p>
         </div>

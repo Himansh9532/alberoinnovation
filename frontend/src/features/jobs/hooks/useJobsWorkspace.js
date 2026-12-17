@@ -48,7 +48,7 @@ export function useJobsWorkspace(enabled) {
       return result;
     } catch (error) {
       const friendly = error.code === PROFILE_REQUIRED
-        ? { message: "Confirm your job profile first — it tells us which roles, skills and locations to search for.", action: "profile" }
+        ? { message: "Confirm your job profile first. It tells us which roles, skills and locations to search for.", action: "profile" }
         : friendlyApiError(error, "Jobs could not be loaded right now. Please try again.");
       setDiscovery((current) => ({ ...current, loading: false, error: friendly, ran: true }));
       return null;

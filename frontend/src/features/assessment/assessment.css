@@ -1,10 +1,13 @@
+/* Hallmark · shape: app screens · theme: Studio (by request) · genre: editorial · full stamp in styles/styles.css · v2.0.0 */
+/* Hallmark · dismissed 54 · the question counter and progress bar in a live quiz or interview are status, not a label over a heading */
 /* Skill assessment quiz. Shared practice styles live in features/practice/practice.css. */
 .assessment-quiz {
   display: grid;
-  gap: 14px;
+  gap: var(--space-md);
 }
 
 .assessment-quiz .assessment-question {
-  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
-  line-height: 1.35;
+  font-size: var(--text-xl);
+  line-height: 1.3;
+  max-width: 44ch;
 }

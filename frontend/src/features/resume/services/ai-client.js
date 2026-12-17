@@ -23,7 +23,7 @@ export function friendlyApiError(error, fallback = "Something went wrong. Please
     return { message: AI_SIGN_IN_MESSAGE, action: "signin" };
   }
   if (code === "QUOTA_EXHAUSTED" || error?.status === 402) {
-    return { message: "You've used all the AI requests included in your plan for this month. Upgrade your plan, or wait — usage resets on the 1st of every month.", action: "upgrade" };
+    return { message: "You've used all the AI requests included in your plan for this month. Upgrade your plan, or wait: usage resets on the 1st of every month.", action: "upgrade" };
   }
   if (code === "RATE_LIMITED" || error?.status === 429) {
     return { message: "Too many requests in a short time. Please wait a minute and try again.", action: "retry" };

@@ -28,16 +28,17 @@ import {
 } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { WorkspaceContext } from "./workspace-context.js";
+import Construction from "../shared/Construction.jsx";
 import { findNavContext } from "../../features/marketing/services/workspace-nav.js";
 
 /** Public tools shown in the "Tools" menu. Every link is a public landing page (no login wall). */
 export const publicTools = [
-  { label: "ATS Resume Checker", to: "/ats-checker", description: "Score your resume against a job description.", icon: ScanSearch, badge: "Free" },
-  { label: "Resume Builder", to: "/resume-builder", description: "Build a clean, ATS-friendly fresher resume.", icon: PenLine },
-  { label: "AI Mock Interview", to: "/ai-interview", description: "Practise role-based interview questions.", icon: MessagesSquare },
-  { label: "Skill Assessment", to: "/skill-assessment", description: "Test a subject and see what to revise.", icon: ClipboardCheck },
-  { label: "Research Paper Finder", to: "/research-assistant", description: "Search scholarly papers by topic.", icon: Library },
-  { label: "Career Guidance", to: "/career-guidance", description: "Explore fields, roadmaps and next steps.", icon: Compass },
+  { label: "ATS Resume Checker", to: "/ats-checker", description: "Score your resume against a job description.", badge: "Free" },
+  { label: "Resume Builder", to: "/resume-builder", description: "Build a clean, ATS-friendly fresher resume." },
+  { label: "AI Mock Interview", to: "/ai-interview", description: "Practise role-based interview questions." },
+  { label: "Skill Assessment", to: "/skill-assessment", description: "Test a subject and see what to revise." },
+  { label: "Research Paper Finder", to: "/research-assistant", description: "Search scholarly papers by topic." },
+  { label: "Career Guidance", to: "/career-guidance", description: "Explore fields, roadmaps and next steps." },
 ];
 
 /** Public top navigation (logged-out). */
@@ -152,13 +153,10 @@ function ToolsMenu({ pathname }) {
       </button>
       {open && (
         <div id={menuId} className="sc-dropdown-menu sc-tools-menu">
-          {publicTools.map(({ icon: Icon, ...tool }) => (
+          {publicTools.map((tool) => (
             <NavLink key={tool.to} to={tool.to} className="sc-tool-link" onClick={close}>
-              <span className="sc-tool-icon" aria-hidden="true"><Icon size={18} /></span>
-              <span>
-                <strong>{tool.label}{tool.badge && <em className="sc-badge">{tool.badge}</em>}</strong>
-                <small>{tool.description}</small>
-              </span>
+              <strong>{tool.label}{tool.badge && <span className="sc-badge">{tool.badge}</span>}</strong>
+              <small>{tool.description}</small>
             </NavLink>
           ))}
         </div>
@@ -201,7 +199,7 @@ function PublicHeader() {
         </nav>
         <div className="sc-header-actions">
           <Link to="/login" className="sc-login">Login</Link>
-          <Link to="/register" className="primary-button small">Get started</Link>
+          <Link to="/register" className="secondary-button">Create account</Link>
         </div>
         <button
           ref={toggleRef}
@@ -221,17 +219,16 @@ function PublicHeader() {
           <div className="wrap">
             <NavLink to="/" end className="sc-mobile-link" onClick={close}>Home</NavLink>
             <p className="sc-mobile-label">Tools</p>
-            {publicTools.map(({ icon: Icon, ...tool }) => (
+            {publicTools.map((tool) => (
               <NavLink key={tool.to} to={tool.to} className="sc-mobile-link sc-mobile-tool" onClick={close}>
-                <Icon size={17} aria-hidden="true" /> {tool.label}
-                {tool.badge && <em className="sc-badge">{tool.badge}</em>}
+                {tool.label}{tool.badge && <span className="sc-badge">{tool.badge}</span>}
               </NavLink>
             ))}
             <NavLink to="/pricing" className="sc-mobile-link" onClick={close}>Pricing</NavLink>
             <NavLink to="/contact" className="sc-mobile-link" onClick={close}>Contact</NavLink>
             <div className="sc-mobile-actions">
               <Link to="/login" className="secondary-button" onClick={close}>Login</Link>
-              <Link to="/register" className="primary-button" onClick={close}>Get started</Link>
+              <Link to="/register" className="primary-button" onClick={close}>Create account</Link>
             </div>
           </div>
         </nav>
@@ -318,6 +315,7 @@ export function Footer() {
 
   return (
     <footer className="site-footer sc-footer">
+      <div className="wrap"><Construction>Albero</Construction></div>
       <div className="wrap sc-footer-grid">
         <div className="sc-footer-brand">
           <Brand />
@@ -336,7 +334,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="wrap sc-footer-bottom">
-        <span>© {new Date().getFullYear()} Albero Technologies · All rights reserved</span>
+        <span>© {new Date().getFullYear()} Albero Technologies</span>
         <nav aria-label="Legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>

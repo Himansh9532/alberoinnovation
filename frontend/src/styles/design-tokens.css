@@ -1,57 +1,155 @@
+/* Studio tokens (Hallmark). The single place a colour or a typeface is declared.
+   Project aliases at the end keep the older names (--ink, --surface, --muted) working for feature styles. */
 :root {
-  /* Brand palette derived from the Albero logo: cyan #00C6FF → blue #0049F5 gradient, navy wordmark #0B1636.
-     Text/UI colours below all meet WCAG AA (≥4.5:1) on white and on --bg-page; the cyan is decorative only. */
-  --brand-cyan: #00C6FF;
-  --brand-blue: #0049F5;
-  --brand-navy: #0B1636;
-  --brand-gradient: linear-gradient(180deg, var(--brand-cyan) 0%, var(--brand-blue) 100%);
-  --brand-gradient-soft: linear-gradient(135deg, #E6F8FF 0%, #E8EFFF 100%);
+  color-scheme: light;
 
-  --bg-page: #F4F8FE;
-  --surface: #FFFFFF;
-  --ink: var(--brand-navy);
-  --muted: #4A5670;
-  --accent: var(--brand-blue);
-  --accent-hover: #003BC4;
-  --border: #D5E0F0;
-  --track: #E6EDF8;
-  --label: #1F5FC4;
-  --nav-hover: #EEF4FF;
-  --nav-active-bg: #E8F0FF;
-  --ai-bg: #F0F6FF;
-  --ai-border: #CADDFB;
-  --success: #14703F;
-  --warning: #B45309;
-  --danger: #B42318;
-  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --font-size-base: 15px;
-  --radius: 6px;
-  --radius-pill: 99px;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display: clamp(2.75rem, 4.5vw + 1rem, 5rem);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
   --sidebar-width: 256px;
-  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --header-height: 72px;
 
-  --bg: var(--bg-page);
-  --bg-soft: var(--bg-page);
-  --surface-strong: var(--surface);
-  --surface-muted: var(--track);
-  --text: var(--ink);
-  --text-soft: var(--muted);
-  --text-muted: var(--muted);
-  --brand: var(--accent);
-  --brand-hover: var(--accent-hover);
-  --brand-primary: var(--accent);
-  --text-secondary: var(--muted);
-  --brand-soft: var(--ai-bg);
-  --indigo: var(--accent);
-  --indigo-soft: var(--ai-bg);
-  --teal: var(--accent);
-  --teal-soft: var(--ai-bg);
-  --shadow: none;
-  --shadow-soft: none;
-  --radius-lg: var(--radius);
-  --radius-md: var(--radius);
-  --radius-sm: var(--radius);
-  --font-sans: var(--font-body);
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  --color-paper: oklch(97.2% 0.006 215);
+  --color-paper-2: oklch(94% 0.009 215);
+  --color-paper-3: oklch(90.5% 0.011 215);
+  --color-paper-hi: oklch(99% 0.004 215);
+  --color-ink: oklch(16% 0.032 250);
+  --color-ink-2: oklch(34% 0.022 245);
+  --color-muted: oklch(49% 0.018 240);
+  --color-rule: oklch(84% 0.01 225);
+  --color-accent: oklch(68% 0.172 50);
+  --color-accent-hover: oklch(73% 0.162 54);
+  --color-accent-ink: oklch(16% 0.032 250);
+  --color-focus: oklch(52% 0.15 48);
+  --color-dot: color-mix(in oklab, var(--color-ink) 20%, transparent);
+  --color-mark: color-mix(in oklab, var(--color-ink) 72%, transparent);
+  --color-scrim: color-mix(in oklab, var(--color-ink) 55%, transparent);
+
+  /* Ink ground (the closing band, the interview call room) */
+  --color-on-ink: oklch(97.2% 0.006 215);
+  --color-on-ink-2: oklch(84% 0.014 225);
+  --color-ink-hi: oklch(24% 0.028 248);
+  --color-ink-rule: oklch(42% 0.022 245);
+
+  /* Status: text tone, tinted ground, tinted edge */
+  --color-success: oklch(43% 0.1 155);
+  --color-success-soft: oklch(94.5% 0.028 160);
+  --color-success-rule: oklch(80% 0.06 158);
+  --color-warning: oklch(46% 0.09 80);
+  --color-warning-soft: oklch(95% 0.032 92);
+  --color-warning-rule: oklch(82% 0.07 88);
+  --color-error: oklch(47% 0.17 25);
+  --color-error-soft: oklch(95% 0.018 20);
+  --color-error-rule: oklch(82% 0.06 22);
+
+  --font-display: "Hedvig Letters Serif", ui-serif, Georgia, serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --display-weight: 400;
+  --tracking-display: -0.022em;
+
+  --radius-card: 3px;
+  --radius-pill: 3px;
+  --rule-hair: 1px;
+  --shadow-sheet:
+    1px 2px 0 color-mix(in oklab, var(--color-ink) 7%, transparent),
+    10px 18px 36px -14px color-mix(in oklab, var(--color-ink) 32%, transparent);
+  --focus-ring: 0 0 0 2px var(--color-paper-hi), 0 0 0 4px var(--color-focus);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .08 0 0 0 0 .12 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Project names, by role */
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --label: var(--color-muted);
+  --bg-page: var(--color-paper);
+  --surface: var(--color-paper-hi);
+  --track: var(--color-paper-3);
+  --border: var(--color-rule);
+  --accent: var(--color-accent);
+  --nav-hover: var(--color-paper-2);
+  --nav-active-bg: var(--color-paper-2);
+  --ai-bg: var(--color-paper-2);
+  --ai-border: var(--color-rule);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-error);
+  --radius: var(--radius-card);
+
+  /* The résumé document itself. These print and export, so they keep the values
+     the templates have always had and do not follow the site palette. */
+  --doc-paper: #fff;
+  --doc-ink: #1B1F1D;
+  --doc-ink-strong: #111;
+  --doc-ink-2: #333;
+  --doc-ink-3: #444;
+  --doc-muted: #888;
+  --doc-rule: #C9D2C5;
+  --doc-control: #ccc;
+  --doc-accent: #A8401A;
+  --doc-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --doc-font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --doc-font-serif: Georgia, "Times New Roman", serif;
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 24px;
+    --section-gap-s: 80px;
+    --section-gap: 96px;
+    --section-gap-l: 120px;
+    --header-height: 64px;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 16px;
+    --section-gap-s: 56px;
+    --section-gap: 72px;
+    --section-gap-l: 96px;
+    --gap-columns: 16px;
+  }
 }

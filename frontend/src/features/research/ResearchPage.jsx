@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Download, LoaderCircle, Search } from "lucide-react";
+import { Download, LoaderCircle, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../../services/api-client.js";
 import PaperCard from "./components/PaperCard.jsx";
@@ -275,11 +275,10 @@ export default function ResearchPage({ user: userProp }) {
       <div className="wrap rp-wrap">
         <header className="rp-header">
           <div>
-            <p className="rp-eyebrow">Research</p>
             <h1>Research papers</h1>
             <p className="rp-lede">Search millions of scholarly works by keyword, save the useful ones, and export citations for your project report or thesis.</p>
           </div>
-          <Link className="secondary-button" to="/research/maker">Plan a research project <ArrowRight size={16} /></Link>
+          <Link className="secondary-button" to="/research/maker">Plan a research project</Link>
         </header>
 
         <div className="rp-tabs" role="tablist" aria-label="Research sections">
@@ -318,7 +317,7 @@ export default function ResearchPage({ user: userProp }) {
                 </span>
               </label>
               <button type="submit" className="primary-button rp-search-button" disabled={isSearching}>
-                {isSearching ? <LoaderCircle size={17} className="rp-spin" /> : <Search size={17} />}
+                {isSearching ? <LoaderCircle size={17} className="rp-spin" /> : <Search size={17} aria-hidden="true" />}
                 {isSearching ? "Searching…" : "Search papers"}
               </button>
               <div className="rp-refine">
@@ -387,7 +386,7 @@ export default function ResearchPage({ user: userProp }) {
                         Has PDF
                       </button>
                       <button type="button" className="secondary-button" onClick={downloadResults}>
-                        <Download size={16} /> Download CSV
+                        <Download size={16} aria-hidden="true" /> Download CSV
                       </button>
                     </div>
                   )}
@@ -453,7 +452,7 @@ export default function ResearchPage({ user: userProp }) {
                   <li key={search.id} className="rp-card">
                     <div>
                       <strong>{search.name}</strong>
-                      <p className="rp-muted">“{search.filters.keywords}” · {describeSearch(search.filters)}</p>
+                      <p className="rp-muted">“{search.filters.keywords}”, {describeSearch(search.filters)}</p>
                     </div>
                     <div className="rp-actions">
                       <button type="button" className="primary-button" onClick={() => runSavedSearch(search)}>Run search</button>

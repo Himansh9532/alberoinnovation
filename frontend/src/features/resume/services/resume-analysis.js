@@ -209,25 +209,25 @@ export function analyzeResumeText(sourceText, extraction = {}) {
       label: "Contact details",
       score: (contact.email.found ? 10 : 0) + (contact.phone.found ? 10 : 0),
       max: 20,
-      detail: `${contact.email.found ? "Email found" : "Email not found"} · ${contact.phone.found ? "Phone found" : "Phone not found"}`,
+      detail: `${contact.email.found ? "Email found" : "Email not found"}, ${contact.phone.found ? "phone found" : "phone not found"}`,
     },
     {
       label: "Recognized skill terms",
       score: skillScore,
       max: 20,
-      detail: `${foundSkills.length} catalog terms · up to 8 count`,
+      detail: `${foundSkills.length} catalog terms, up to 8 count`,
     },
     {
       label: "Action verbs at bullet starts",
       score: Math.min(15, actionBullets.length * 5),
       max: 15,
-      detail: `${actionBullets.length} recognized action-verb examples · up to 3 count; unlisted bullet openings do not reduce this score`,
+      detail: `${actionBullets.length} recognized action-verb examples, up to 3 count; unlisted bullet openings do not reduce this score`,
     },
     {
       label: "Measurable-result phrases",
       score: Math.min(15, quantifiedClaims.length * 5),
       max: 15,
-      detail: `${quantifiedClaims.length} measurable number-and-outcome patterns found · up to 3 count`,
+      detail: `${quantifiedClaims.length} measurable number-and-outcome patterns found, up to 3 count`,
     },
   );
   const atsScore = scoreFactors.reduce((total, factor) => total + Math.min(factor.max, Math.max(0, factor.score)), 0);

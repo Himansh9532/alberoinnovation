@@ -88,7 +88,7 @@ export function ProfileView({ workspace, user }) {
       const result = await extractJobProfile({ resumeText, force });
       setExtracted(result.extracted);
       if (!profile) setForm((current) => mergeExtracted(current, result.extracted));
-      const aiNote = result.extracted.aiStatus === "ok" ? "" : " AI reading is unavailable right now, so designations and employers weren't read — add them below.";
+      const aiNote = result.extracted.aiStatus === "ok" ? "" : " AI reading is unavailable right now, so designations and employers weren't read. Add them below.";
       setExtractState({ busy: false, error: null, message: profile ? `New details read from your resume.${aiNote} Review them below before using them.` : `Details read from your resume.${aiNote} Check every field, then confirm.` });
     } catch (error) {
       setExtractState({ busy: false, error: friendlyApiError(error, "Your resume could not be read right now."), message: "" });
@@ -138,7 +138,7 @@ export function ProfileView({ workspace, user }) {
             <button type="button" className="primary-button" onClick={() => void extract(Boolean(extracted))} disabled={extractState.busy}><FileSearch size={16} aria-hidden="true" />{extractState.busy ? "Reading your resume…" : extracted ? "Read my resume again" : "Read my resume"}</button>
           </div>
         </div>
-        {!resumeText && <Message tone="info">No resume in this browser — we'll use the copy saved to your account, if any. <Link to="/resume/dashboard">Upload or update your resume</Link></Message>}
+        {!resumeText && <Message tone="info">No resume in this browser. We'll use the copy saved to your account, if any. <Link to="/resume/dashboard">Upload or update your resume</Link></Message>}
         <p className="rs-fineprint">Your resume text is sent to our server and Google Gemini to read designations and employers. Anything the AI returns that isn't in your resume is discarded.</p>
         {extractState.message && <Message tone="success">{extractState.message}</Message>}
         <ApiError error={extractState.error} />
@@ -151,7 +151,7 @@ export function ProfileView({ workspace, user }) {
         {form.employment.length > 0 && (
           <details className="jd-history">
             <summary>Employment history from your resume ({form.employment.length})</summary>
-            <ul>{form.employment.map((item, index) => <li key={`${item.title}-${item.company}-${index}`}><strong>{item.title || "Role"}</strong>{item.company && ` · ${item.company}`}{(item.start || item.end) && <span className="rs-muted"> · {[item.start, item.current ? "Present" : item.end].filter(Boolean).join(" – ")}</span>}</li>)}</ul>
+            <ul>{form.employment.map((item, index) => <li key={`${item.title}-${item.company}-${index}`}><strong>{item.title || "Role"}</strong>{item.company && `, ${item.company}`}{(item.start || item.end) && <span className="rs-muted">, {[item.start, item.current ? "Present" : item.end].filter(Boolean).join(" – ")}</span>}</li>)}</ul>
           </details>
         )}
       </section>
@@ -192,13 +192,13 @@ export function ProfileView({ workspace, user }) {
         <ChipEditor label="Certifications" values={form.certifications} onChange={set("certifications")} max={20} maxLength={120} />
         <ChipEditor label="Industry experience" hint="suggested from your employers; edit freely" values={form.industries} onChange={set("industries")} max={10} />
         <ChipEditor label="Domain & functional expertise" values={form.functionalExpertise} onChange={set("functionalExpertise")} suggestions={form.domains} max={10} />
-        <label className="rs-field"><span>Management experience <small>— optional</small></span><input value={form.managementExperience} maxLength={300} onChange={(event) => set("managementExperience")(event.target.value)} placeholder="e.g. Led a team of 4 analysts" /></label>
+        <label className="rs-field"><span>Management experience <small>(optional)</small></span><input value={form.managementExperience} maxLength={300} onChange={(event) => set("managementExperience")(event.target.value)} placeholder="e.g. Led a team of 4 analysts" /></label>
       </section>
 
       <section className="rs-card">
         <h2>4. Job preferences</h2>
         <div className="rs-field">
-          <span id="jd-locations-label">Preferred locations <small>— pick several; matching jobs rank higher</small></span>
+          <span id="jd-locations-label">Preferred locations <small>(pick several; matching jobs rank higher)</small></span>
           {prefs.locations.length > 0 && (
             <ul className="jd-chips" aria-labelledby="jd-locations-label">
               {prefs.locations.map((id) => <li key={id}>{locationLabel(id)}<button type="button" onClick={() => setPref("locations")(prefs.locations.filter((item) => item !== id))} aria-label={`Remove ${locationLabel(id)}`}>×</button></li>)}

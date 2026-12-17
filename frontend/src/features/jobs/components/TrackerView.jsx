@@ -55,11 +55,11 @@ function TrackedJob({ item, workspace, onOpen, onApply }) {
         <CompanyMark job={item.job} />
         <div className="jd-card-title">
           <h3><button type="button" className="jd-link-button" onClick={() => onOpen(job)}>{item.job.title}</button></h3>
-          <p>{item.job.company} · {item.job.location || "Location not stated"}{salaryLabel(item.job) && ` · ${salaryLabel(item.job)}`}</p>
+          <p>{item.job.company}, {item.job.location || "Location not stated"}{salaryLabel(item.job) && `, ${salaryLabel(item.job)}`}</p>
           <p className="rs-muted">
-            {item.match && `${item.match.score}% match when saved · `}
+            {item.match && `${item.match.score}% match when saved, `}
             Saved {dateText(item.savedAt)}
-            {item.appliedAt && ` · Applied ${dateText(item.appliedAt)}${item.applicationMethod ? ` ${METHOD_LABELS[item.applicationMethod] || ""}` : ""}`}
+            {item.appliedAt && `, applied ${dateText(item.appliedAt)}${item.applicationMethod ? ` ${METHOD_LABELS[item.applicationMethod] || ""}` : ""}`}
           </p>
         </div>
         <label className="rs-field jd-status-select">
@@ -70,7 +70,7 @@ function TrackedJob({ item, workspace, onOpen, onApply }) {
         </label>
       </div>
       <label className="rs-field">
-        <span>Notes <small>— private to you</small></span>
+        <span>Notes <small>(private to you)</small></span>
         <textarea rows={2} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} onBlur={() => { if (note !== (item.note || "")) void update({ note }); }} placeholder="Recruiter name, interview date, follow-up…" />
       </label>
       <ApiError error={error} />
@@ -98,7 +98,7 @@ export function TrackerView({ workspace, mode, onOpen, onApply }) {
       )}
       {mode === "applied" && items.length > 0 && (
         <p className="rs-muted jd-counts">
-          {Object.entries(STATUS_LABELS).filter(([status]) => status !== "saved").map(([status, label]) => `${label}: ${items.filter((item) => item.status === status).length}`).join(" · ")}
+          {Object.entries(STATUS_LABELS).filter(([status]) => status !== "saved").map(([status, label]) => `${label}: ${items.filter((item) => item.status === status).length}`).join(", ")}
         </p>
       )}
       <ul className="jd-cards">

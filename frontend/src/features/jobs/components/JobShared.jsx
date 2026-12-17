@@ -14,7 +14,7 @@ export function CompanyMark({ job, size = 44 }) {
 export function MatchBadge({ match, large = false }) {
   if (!match) return null;
   return (
-    <span className={`jd-match jd-match--${match.band}${large ? " jd-match--large" : ""}`} title={match.confidence === "low" ? "Low confidence — the listing has little detail" : match.label}>
+    <span className={`jd-match jd-match--${match.band}${large ? " jd-match--large" : ""}`} title={match.confidence === "low" ? "Low confidence: the listing has little detail" : match.label}>
       <strong>{match.score}%</strong>
       <span>{match.label}</span>
     </span>
@@ -48,7 +48,7 @@ export function ChipEditor({ label, hint, values, onChange, suggestions = [], ma
   const open = suggestions.filter((item) => !lower.has(item.toLowerCase()));
   return (
     <div className="rs-field jd-chip-field">
-      <span id={`${id}-label`}>{label}{hint && <small> — {hint}</small>}</span>
+      <span id={`${id}-label`}>{label}{hint && <small> ({hint})</small>}</span>
       {values.length > 0 && (
         <ul className="jd-chips" aria-labelledby={`${id}-label`}>
           {values.map((value) => (

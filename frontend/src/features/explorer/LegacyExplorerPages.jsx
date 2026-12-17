@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ArrowRight, BriefcaseBusiness, Check, CircleDashed, ExternalLink, FileSearch, Mic, Search, Shuffle, ClipboardCheck } from "lucide-react";
+import { BriefcaseBusiness, Check, CircleDashed, ExternalLink, FileSearch, Mic, Search, Shuffle, ClipboardCheck } from "lucide-react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { domainCards } from "../../data/domains.js";
 import { FIELDS, getField, getRole, getRolesForField } from "./career-data.js";
@@ -38,7 +38,7 @@ const fieldIcon = (fieldId) => domainCards.find((card) => card.id === fieldId)?.
 
 function ExternalResourceLink({ resource, className = "exp-external-link", children }) {
   return (
-    <a href={resource.url} target="_blank" rel="noopener noreferrer" className={className} aria-label={`${resource.name} — opens the official site in a new tab`}>
+    <a href={resource.url} target="_blank" rel="noopener noreferrer" className={className} aria-label={`${resource.name}, opens the official site in a new tab`}>
       {children || <>Visit {resource.name}</>} <ExternalLink size={14} aria-hidden="true" />
     </a>
   );
@@ -112,10 +112,10 @@ function RoleDetail({ role, resumeText }) {
 
   return (
     <article className="exp-role" aria-labelledby="exp-role-title">
-      <header className="exp-role-head">
-        <span className="exp-eyebrow">{getField(role.field)?.name}</span>
+      <header className="exp-role-head crop">
         <h2 id="exp-role-title" ref={headingRef} tabIndex={-1}>{role.title}</h2>
-        {role.alsoCalled?.length > 0 && <p className="exp-also">Also listed as: {role.alsoCalled.join(" · ")}</p>}
+        <p className="exp-also">Field: {getField(role.field)?.name}</p>
+        {role.alsoCalled?.length > 0 && <p className="exp-also">Also listed as: {role.alsoCalled.join(", ")}</p>}
         <p>{role.summary}</p>
         <nav className="exp-actions" aria-label={`Next steps for ${role.title}`}>
           <Link to={links.interview} className="primary-button exp-button"><Mic size={16} aria-hidden="true" /> Practise an interview for this role</Link>
@@ -142,7 +142,7 @@ function RoleDetail({ role, resumeText }) {
               ))}
             </ul>
           ) : (
-            <p className="exp-muted">No certification is usually expected — projects, internships and interviews matter more.</p>
+            <p className="exp-muted">No certification is usually expected; projects, internships and interviews matter more.</p>
           )}
           <p className="exp-note">Pay ranges vary widely by city, company and college, so we don't quote numbers. Compare current listings in Find Jobs.</p>
         </section>
@@ -165,7 +165,7 @@ function RoleDetail({ role, resumeText }) {
       <section className="exp-panel" aria-labelledby="exp-resources-title">
         <div className="exp-panel-head">
           <h3 id="exp-resources-title">Free resources for these skills</h3>
-          <Link to={`/resources?field=${role.field}`} className="exp-inline-link">All {getField(role.field)?.name} resources <ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link to={`/resources?field=${role.field}`} className="exp-inline-link">All {getField(role.field)?.name} resources</Link>
         </div>
         {resources.length ? (
           <ul className="exp-mini-resources">
@@ -206,8 +206,7 @@ export function DomainsPage({ user }) {
     <main className="page-shell exp-page">
       <div className="wrap exp-wrap">
         <header className="exp-header">
-          <span className="exp-eyebrow">Career Explorer</span>
-          <h1>Find a role that fits — and the path to get there.</h1>
+          <h1>Find a role that fits, and the path to get there.</h1>
           <p>Pick a field, then an entry-level role. We compare the role's skills with your saved resume and lay out what to learn, what to build and how to apply.</p>
         </header>
 
@@ -219,7 +218,7 @@ export function DomainsPage({ user }) {
               const selected = item.id === fieldId;
               return (
                 <button key={item.id} type="button" className={`exp-field${selected ? " is-selected" : ""}`} aria-pressed={selected} onClick={() => chooseField(item.id)}>
-                  <span className="exp-field-icon" aria-hidden="true"><Icon size={18} /></span>
+                  <span className="exp-field-icon" aria-hidden="true"><Icon size={18} aria-hidden="true" /></span>
                   <strong>{item.name}</strong>
                   <small>{item.summary}</small>
                   <span className="exp-field-count">{getRolesForField(item.id).length} roles</span>
@@ -238,7 +237,7 @@ export function DomainsPage({ user }) {
                 return (
                   <button key={item.id} type="button" className={`exp-role-option${selected ? " is-selected" : ""}`} aria-pressed={selected} onClick={() => chooseRole(item.id)}>
                     <strong>{item.title}</strong>
-                    <small>{item.alsoCalled.slice(0, 2).join(" · ")}</small>
+                    <small>{item.alsoCalled.slice(0, 2).join(", ")}</small>
                   </button>
                 );
               })}
@@ -279,9 +278,8 @@ export function ResourcesPage() {
     <main className="page-shell exp-page">
       <div className="wrap exp-wrap">
         <header className="exp-header">
-          <span className="exp-eyebrow">Learning Resources</span>
           <h1>Free places to learn, practise and prepare.</h1>
-          <p>Official sites only — courses, coding and aptitude practice, interview prep and exam information picked for Indian students. Most are free; some charge for certificates.</p>
+          <p>Official sites only: courses, coding and aptitude practice, interview prep and exam information picked for Indian students. Most are free; some charge for certificates.</p>
         </header>
 
         <section className="exp-filters" aria-label="Filter resources">
@@ -308,7 +306,7 @@ export function ResourcesPage() {
           </div>
           <p className="exp-muted" role="status" aria-live="polite">
             {results.length} {results.length === 1 ? "resource" : "resources"}
-            {hasFilters && <> · <button type="button" className="exp-link-button" onClick={() => setSearchParams({}, { replace: true })}>Clear filters</button></>}
+            {hasFilters && <>{" "}<button type="button" className="exp-link-button" onClick={() => setSearchParams({}, { replace: true })}>Clear filters</button></>}
           </p>
         </section>
 
@@ -343,9 +341,9 @@ export function ResourcesPage() {
         <section className="exp-panel exp-cta">
           <div>
             <h2>Not sure what to learn first?</h2>
-            <p className="exp-muted">Pick a role in the Career Explorer — it compares the role with your resume and recommends resources for the skills you are missing.</p>
+            <p className="exp-muted">Pick a role in the Career Explorer. It compares the role with your resume and recommends resources for the skills you are missing.</p>
           </div>
-          <Link to="/domains" className="primary-button exp-button">Open Career Explorer <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/domains" className="primary-button exp-button">Open Career Explorer</Link>
         </section>
       </div>
     </main>

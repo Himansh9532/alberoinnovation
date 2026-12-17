@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Play, RotateCcw } from "lucide-react";
 import { getRoundLabel } from "../../practice/services/practice-records.js";
+import ScoreRule from "../../../components/shared/ScoreRule.jsx";
 import "../../practice/practice.css";
 
 function scoreTone(score) {
@@ -58,7 +59,7 @@ export function InterviewQuestionCard({ item, position, onPlayAudio }) {
           <details className="practice-model-answer">
             <summary>Show a model answer</summary>
             <p>{item.modelAnswer}</p>
-            <small>AI-generated example to learn from — adapt it with your own real experience.</small>
+            <small>AI-generated example to learn from. Adapt it with your own real experience.</small>
           </details>
         )}
         <div className="practice-question-actions">
@@ -83,12 +84,10 @@ export default function InterviewResultDetails({ result, items, onPlayAudio, hea
   return (
     <section className="practice-result" aria-label="Interview result">
       <div className="practice-score-card">
-        <div className={`practice-score-ring tone-${tone}`} style={{ "--score": `${result.score}%` }} role="img" aria-label={`Practice score ${result.score} out of 100`}>
-          <span><strong>{result.score}</strong><small>/ 100</small></span>
-        </div>
+        <ScoreRule value={result.score} tone={tone} label="Practice score" />
         <div>
-          <span className="practice-eyebrow">{getRoundLabel(result.roundType)} round · {result.domain || "Interview"}</span>
           <Heading>Practice score</Heading>
+          <p className="practice-context">{getRoundLabel(result.roundType)} round, {result.domain || "Interview"}</p>
           <p>{result.summary}</p>
           <p className="practice-hint">AI-generated coaching guidance, not a hiring decision.</p>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { authenticateLocalAccount, DEMO_ACCOUNTS_ENABLED, loadDemoAccounts, registerLocalAccount } from "./services/localAccounts";
 import { isFirebaseConfigured, registerWithEmailPassword, sendPasswordReset, signInWithEmailPassword, signInWithSocialProvider } from "./services/firebaseAuth";
@@ -55,7 +55,7 @@ export function SocialAuthButtons({ mode, onLogin, onError, disabled = false }) 
 
 export function GoogleMark() {
   return (
-    <svg viewBox="0 0 48 48" focusable="false">
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(2 2) scale(.92)" />
       <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.66 5.94c4.47-4.13 7.11-10.2 7.11-17.59Z" transform="translate(2 2) scale(.92)" />
       <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" transform="translate(2 2) scale(.92)" />
@@ -66,7 +66,7 @@ export function GoogleMark() {
 
 export function MicrosoftMark() {
   return (
-    <svg viewBox="0 0 24 24" focusable="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path fill="#f35325" d="M1 1h10v10H1z" />
       <path fill="#81bc06" d="M13 1h10v10H13z" />
       <path fill="#05a6f0" d="M1 13h10v10H1z" />
@@ -77,7 +77,7 @@ export function MicrosoftMark() {
 
 export function AppleMark() {
   return (
-    <svg viewBox="0 0 24 24" focusable="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path fill="currentColor" d="M16.37 12.15c.02 2.17 1.9 2.89 1.92 2.9-.02.05-.3 1.03-.98 2.04-.59.87-1.21 1.74-2.18 1.76-.95.02-1.26-.57-2.35-.57s-1.44.55-2.33.59c-.93.03-1.64-.94-2.23-1.81-1.2-1.74-2.12-4.91-.89-7.05.61-1.06 1.7-1.73 2.89-1.75.91-.02 1.77.63 2.33.63.56 0 1.61-.78 2.72-.67.46.02 1.77.18 2.61 1.42-.07.04-1.56.91-1.54 2.51ZM14.58 5.9c.49-.59.82-1.41.73-2.23-.71.03-1.57.47-2.08 1.06-.46.53-.86 1.37-.75 2.17.79.06 1.61-.4 2.1-1Z" />
     </svg>
   );
@@ -182,15 +182,15 @@ export function LoginPage({ onLogin }) {
   const describedBy = error ? errorId : undefined;
 
   return (
-    <main className="page-shell auth-page">
+    <main className="page-shell auth-page proof">
       <div className="wrap auth-layout">
         <section className="auth-card" aria-labelledby="login-title">
           <div className="auth-heading">
-            <span className="eyebrow">Welcome back</span>
             <h1 id="login-title">Sign in to Albero Recruitment AI</h1>
             <p className="auth-copy">Continue to your resume, interview practice, assessments, and career dashboard.</p>
           </div>
 
+          <div className="auth-body crop">
           <form className="auth-form" onSubmit={handleSubmit}>
             <label className="field" htmlFor="login-email">
               <span>Email address</span>
@@ -204,7 +204,7 @@ export function LoginPage({ onLogin }) {
               </span>
             </label>
             {error && <div id={errorId} className="auth-error" role="alert">{error}</div>}
-            <button type="submit" className="primary-button auth-submit" disabled={isSubmitting}>{isSubmitting ? "Signing in..." : "Sign in"} {!isSubmitting && <ArrowRight size={16} aria-hidden="true" />}</button>
+            <button type="submit" className="primary-button auth-submit" disabled={isSubmitting}>{isSubmitting ? "Signing in..." : "Sign in"}</button>
           </form>
 
           {firebaseEnabled && <ForgotPassword email={formValues.email} onEmailChange={(email) => setFormValues((current) => ({ ...current, email }))} />}
@@ -227,6 +227,7 @@ export function LoginPage({ onLogin }) {
           )}
 
           <p className="auth-cta">Need an account? <Link to="/register" state={location.state?.from ? { from: location.state.from } : undefined}>Create one</Link></p>
+          </div>
         </section>
       </div>
     </main>
@@ -270,14 +271,14 @@ export function RegisterPage({ onLogin }) {
   const errorRef = error ? ` ${errorId}` : "";
 
   return (
-    <main className="page-shell auth-page">
+    <main className="page-shell auth-page proof">
       <div className="wrap auth-layout">
         <section className="auth-card" aria-labelledby="register-title">
           <div className="auth-heading">
-            <span className="eyebrow">Create account</span>
             <h1 id="register-title">Start your Albero Recruitment AI journey</h1>
             <p className="auth-copy">Free to start. No card needed.</p>
           </div>
+          <div className="auth-body crop">
           <form className="auth-form" onSubmit={handleSubmit}>
             <label className="field" htmlFor="register-name"><span>Full name</span><input id="register-name" className="auth-input" type="text" name="name" autoComplete="name" value={formValues.name} onChange={handleChange} placeholder="Your full name" required /></label>
             <label className="field" htmlFor="register-email"><span>Email</span><input id="register-email" className="auth-input" type="email" name="email" autoComplete="email" inputMode="email" value={formValues.email} onChange={handleChange} placeholder="you@example.com" aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} required /></label>
@@ -294,11 +295,12 @@ export function RegisterPage({ onLogin }) {
             </div>
             <label className="field" htmlFor="register-confirm-password"><span>Confirm password</span><input id="register-confirm-password" className="auth-input" type={showPassword ? "text" : "password"} name="confirmPassword" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} value={formValues.confirmPassword} onChange={handleChange} placeholder="Enter your password again" aria-invalid={error && formValues.password !== formValues.confirmPassword ? true : undefined} aria-describedby={error ? errorId : undefined} required /></label>
             {error && <div id={errorId} className="auth-error" role="alert">{error}</div>}
-            <button type="submit" className="primary-button auth-submit" disabled={isSubmitting}>{isSubmitting ? "Creating account..." : "Create account"} {!isSubmitting && <ArrowRight size={16} aria-hidden="true" />}</button>
+            <button type="submit" className="primary-button auth-submit" disabled={isSubmitting}>{isSubmitting ? "Creating account..." : "Create account"}</button>
           </form>
           <SocialAuthButtons mode="register" onLogin={onLogin} onError={setError} disabled={isSubmitting} />
           <p className="auth-legal-note">By creating an account you agree to our <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>.</p>
           <p className="auth-cta">Already have an account? <Link to="/login" state={location.state?.from ? { from: location.state.from } : undefined}>Sign in</Link></p>
+          </div>
         </section>
       </div>
     </main>
@@ -314,15 +316,16 @@ export function AccountDataConsentPage({ user, error, isSavingProfile, onAccept,
   };
 
   return (
-    <main className="page-shell auth-page">
+    <main className="page-shell auth-page proof">
       <div className="wrap auth-layout">
         <section className="auth-card" aria-labelledby="data-consent-title">
           <div className="auth-heading">
-            <span className="eyebrow">Privacy and data use</span>
             <h1 id="data-consent-title">Before you continue</h1>
             <p className="auth-copy">{user?.name ? `Welcome, ${user.name}. ` : ""}Albero Recruitment AI uses your name and email to provide your account and personalise your workspace. If you save a resume while signed in with a full account, its text is stored with your account so you can open it on another device.</p>
           </div>
+          <div className="auth-body crop">
           <div className="account-data-consent-details">
+            <h2>Privacy and data use</h2>
             <p>Your account data is not shown to other users. The admin dashboard shows account activity and resume storage size, not resume contents.</p>
             <p>The ATS Resume Checker runs in your browser. Text is sent to an AI provider only when you choose an AI feature (such as resume review or a mock interview), to generate the result you asked for.</p>
             <p>Read the full <Link to="/privacy">Privacy Policy</Link>.</p>
@@ -333,9 +336,10 @@ export function AccountDataConsentPage({ user, error, isSavingProfile, onAccept,
               <span>I understand and agree to this use of my account data and any text I choose to submit to AI features.</span>
             </label>
             {error && <div id="consent-error" className="auth-error" role="alert">{friendlyAuthError({ message: error }, "Your account could not be saved. Please try again.")}</div>}
-            <button type="submit" className="primary-button auth-submit" disabled={!accepted || isSavingProfile}>{isSavingProfile ? "Saving account..." : "Accept and continue"} {!isSavingProfile && <ArrowRight size={16} aria-hidden="true" />}</button>
+            <button type="submit" className="primary-button auth-submit" disabled={!accepted || isSavingProfile}>{isSavingProfile ? "Saving account..." : "Accept and continue"}</button>
           </form>
           <button type="button" className="text-link account-data-consent-decline" onClick={onDecline} disabled={isSavingProfile}>Decline and sign out</button>
+          </div>
         </section>
       </div>
     </main>

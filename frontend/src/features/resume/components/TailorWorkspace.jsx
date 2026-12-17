@@ -47,8 +47,8 @@ function SkillOptIn({ result, onAdd }) {
           <li key={item.term}>
             <label>
               <input type="checkbox" checked={selected.includes(item.term)} onChange={() => toggle(item.term)} />
-              <span><strong>{item.term}</strong> <small>{item.tier === "required" ? "Required" : item.tier === "preferred" ? "Nice to have" : "Important"}{item.status === "related" ? ` · you list ${item.relatedTo.join(", ")}` : ""}</small></span>
-              <span className="rs-optin-hint">I have this skill — add it</span>
+              <span><strong>{item.term}</strong> <small>{item.tier === "required" ? "Required" : item.tier === "preferred" ? "Nice to have" : "Important"}{item.status === "related" ? `, you list ${item.relatedTo.join(", ")}` : ""}</small></span>
+              <span className="rs-optin-hint">I have this skill, add it</span>
             </label>
           </li>
         ))}
@@ -64,7 +64,7 @@ function Suggestions({ suggestions }) {
   if (!suggestions) return null;
   return (
     <section className="rs-card" aria-labelledby="rs-ideas-title">
-      <span className="rs-guidance">Guidance — rewrite in your own words and keep only what is true</span>
+      <span className="rs-guidance">Guidance: rewrite in your own words and keep only what is true</span>
       <h2 id="rs-ideas-title">Ideas for this application</h2>
       {suggestions.headline && <><h3>Headline</h3><p className="rs-quote">{suggestions.headline}</p></>}
       <h3>Summary starter</h3>
@@ -148,24 +148,23 @@ export function TailorWorkspace({ store }) {
       setAi((current) => ({ ...current, error: { message: "This draft doesn't look like a complete resume, so it wasn't saved. Edit it first or try again." } }));
       return;
     }
-    if (!window.confirm("Replace your current resume text with this AI draft? Check every line first — your previous text will be overwritten.")) return;
+    if (!window.confirm("Replace your current resume text with this AI draft? Check every line first: your previous text will be overwritten.")) return;
     store.patchProfile({ lastSavedFromBuilder: false });
     store.saveResumeText(draft, { kind: "text" }, "The tailored draft is now your current resume.");
   };
 
-  const aiDisabledReason = !cloudEnabled ? "" : !resumeValid ? "Add a valid resume first." : jobDescription.trim().length < 40 ? "Paste the job description first." : resumeText.length > MAX_JD ? "Your resume is over 12,000 characters — shorten it to use AI." : "";
+  const aiDisabledReason = !cloudEnabled ? "" : !resumeValid ? "Add a valid resume first." : jobDescription.trim().length < 40 ? "Paste the job description first." : resumeText.length > MAX_JD ? "Your resume is over 12,000 characters. Shorten it to use AI." : "";
 
   return (
     <>
       <header className="rs-page-head">
         <div>
-          <span className="rs-eyebrow">Resume</span>
           <h1>Tailor to a Job</h1>
-          <p>Paste a job description to see how your resume matches it — score, missing skills, knock-out checks and what to change. Nothing is changed without your say-so.</p>
+          <p>Paste a job description to see how your resume matches it: score, missing skills, knock-out checks and what to change. Nothing is changed without your say-so.</p>
         </div>
       </header>
 
-      <section className="rs-card rs-tailor-inputs" aria-label="Job details">
+      <section className="rs-card rs-tailor-inputs crop" aria-label="Job details">
         <label className="rs-field rs-field--full">
           <span>Job description</span>
           <textarea
@@ -173,14 +172,14 @@ export function TailorWorkspace({ store }) {
             maxLength={MAX_JD}
             value={jobDescription}
             onChange={(event) => { setJobDescription(event.target.value); writeDraft(draftKey, event.target.value); }}
-            placeholder="Paste the full job description — responsibilities, requirements and eligibility (CGPA, batch, degree)…"
+            placeholder="Paste the full job description: responsibilities, requirements and eligibility (CGPA, batch, degree)…"
           />
           <small>{jobDescription.length.toLocaleString("en-IN")} / 12,000 characters. Analysed in your browser as you type.</small>
         </label>
-        {fromListing && <Message tone="info">Filled from the {fromListing.company ? `${fromListing.company} ` : ""}listing. Job boards shorten descriptions — <a href={fromListing.url} target="_blank" rel="noreferrer">open the listing</a> and paste the full text for an accurate match.</Message>}
+        {fromListing && <Message tone="info">Filled from the {fromListing.company ? `${fromListing.company} ` : ""}listing. Job boards shorten descriptions: <a href={fromListing.url} target="_blank" rel="noreferrer">open the listing</a> and paste the full text for an accurate match.</Message>}
         <div className="rs-grid-2">
           <label className="rs-field">
-            <span>Target role <small>(optional — we detect it from the JD)</small></span>
+            <span>Target role <small>(optional, we detect it from the JD)</small></span>
             <input list="rs-role-options" value={target.targetRole} maxLength={120} onChange={(event) => store.updateTarget({ targetRole: event.target.value })} placeholder="e.g. Data Analyst" />
             <datalist id="rs-role-options">{TARGET_ROLES.map((role) => <option key={role} value={role} />)}</datalist>
           </label>
@@ -214,8 +213,7 @@ export function TailorWorkspace({ store }) {
           <section className="rs-card" aria-labelledby="rs-ai-tailor-title">
             <div className="rs-card-head">
               <div>
-                <span className="rs-eyebrow">Optional · AI</span>
-                <h2 id="rs-ai-tailor-title">Write a tailored draft with AI</h2>
+                <h2 id="rs-ai-tailor-title">Write a tailored draft with AI (optional)</h2>
                 <p>AI reorders and rewrites your existing content for this job. It is told never to add skills or results you didn't write. Your resume and the job description are sent to the AI provider only when you press the button.</p>
               </div>
               <button type="button" className="primary-button" onClick={() => void runTailor()} disabled={!cloudEnabled || ai.loading || Boolean(aiDisabledReason)}>
@@ -228,7 +226,7 @@ export function TailorWorkspace({ store }) {
             {ai.result && draftModel && (
               <div className="rs-tailor-result">
                 <div>
-                  <span className="rs-guidance">AI draft — verify every line before you use it</span>
+                  <span className="rs-guidance">AI draft: verify every line before you use it</span>
                   <h3>What changed</h3>
                   <ul>{ai.result.changes.map((item, index) => <li key={index}>{item}</li>)}</ul>
                   {ai.result.reviewNotes.length > 0 && <><h3>Check before applying</h3><ul>{ai.result.reviewNotes.map((item, index) => <li key={index}>{item}</li>)}</ul></>}

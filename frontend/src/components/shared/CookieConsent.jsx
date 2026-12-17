@@ -31,7 +31,7 @@ export default function CookieConsent() {
   return (
     <aside className="storage-notice" aria-label="Browser storage notice">
       <p>
-        We use only essential browser storage to keep you signed in and save your work — no ads or tracking cookies.{" "}
+        We use only essential browser storage to keep you signed in and save your work. No ads or tracking cookies.{" "}
         <Link to="/privacy">Privacy policy</Link>
       </p>
       <button type="button" onClick={dismiss} aria-label="Dismiss storage notice">

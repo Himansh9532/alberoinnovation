@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, LoaderCircle, Lock, Sparkles } from "lucide-react";
+import { LoaderCircle, Lock, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../../services/api-client.js";
 import { AI_PAPER_QUESTION_LIMIT, describeAssistantError, getLockedMessage, readJsonSafely } from "../services/research-ai.js";
@@ -18,7 +18,7 @@ export default function PaperAssistant({ paper, access, onUsage }) {
     return (
       <div className="rp-ai rp-ai-locked">
         <p><Lock size={15} aria-hidden="true" /> {getLockedMessage(access)}</p>
-        <Link className="secondary-button" to="/pricing">See Plus and Pro plans <ArrowRight size={15} /></Link>
+        <Link className="secondary-button" to="/pricing">See Plus and Pro plans</Link>
       </div>
     );
   }
@@ -74,13 +74,13 @@ export default function PaperAssistant({ paper, access, onUsage }) {
   return (
     <section className="rp-ai" aria-label={`AI paper helper for ${paper.title}`}>
       <p className="rp-ai-note">
-        AI guidance based only on the abstract, not the full paper — check the source before you cite it.
+        AI guidance based only on the abstract, not the full paper. Check the source before you cite it.
         {access.remaining !== undefined && ` ${access.remaining} of ${access.limit} AI paper requests left this month.`}
       </p>
       {!paper.abstract && <p className="rp-alert" role="status">This paper has no abstract available, so AI summary and questions are unavailable.</p>}
       {paper.abstract && !summary && (
         <button type="button" className="primary-button" onClick={() => requestAssistant("summarize")} disabled={isLoading}>
-          {isLoading ? <LoaderCircle size={16} className="rp-spin" /> : <Sparkles size={16} />}
+          {isLoading ? <LoaderCircle size={16} className="rp-spin" /> : <Sparkles size={16} aria-hidden="true" />}
           {isLoading ? "Preparing summary…" : "Summarise this paper"}
         </button>
       )}
@@ -114,7 +114,7 @@ export default function PaperAssistant({ paper, access, onUsage }) {
               disabled={!canAsk}
             />
             <button type="submit" className="secondary-button" disabled={!canAsk || !question.trim()}>
-              Ask <ArrowRight size={15} />
+              Ask
             </button>
           </div>
         </form>

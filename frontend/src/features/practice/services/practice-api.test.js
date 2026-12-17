@@ -54,7 +54,7 @@ test("postPractice returns a friendly result for success, API errors and timeout
 test("credit summaries use plain language", () => {
   assert.equal(
     describeCredits({ plan: "plus", usage: { interviews: { used: 2, limit: 5 } } }, "interviews"),
-    "3 of 5 interviews left this month · resets on the 1st of every month.",
+    "3 of 5 interviews left this month. Resets on the 1st of every month.",
   );
   assert.match(describeCredits({ plan: "free", freeUsed: false, usage: { assessments: { used: 0, limit: 1 } } }, "assessments"), /Free plan/);
   assert.equal(describeCredits(null, "interviews"), "");

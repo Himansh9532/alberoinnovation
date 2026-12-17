@@ -4,7 +4,7 @@
  */
 
 export const BUILDER_SECTIONS = [
-  { id: "summary", label: "Summary", rows: 4, placeholder: "2–3 lines: the role you are targeting, your strongest skills and one result you can prove." },
+  { id: "summary", label: "Summary", rows: 4, placeholder: "2 to 3 lines: the role you are targeting, your strongest skills and one result you can prove." },
   { id: "education", label: "Education", rows: 4, placeholder: "B.Tech in Computer Science, ABC Institute of Technology, 2021 – 2025\nClass XII (CBSE), XYZ School, 2021, 92%" },
   { id: "skills", label: "Skills", rows: 4, placeholder: "Languages: Python, Java, SQL\nTools: Git, VS Code, Power BI" },
   { id: "projects", label: "Projects", rows: 6, placeholder: "Attendance Tracker (React, Firebase)\n- Built a web app used by 120 students in my class\n- Cut manual attendance time by 15 minutes per lecture" },
@@ -138,11 +138,11 @@ export function sectionHints(id, content, profile = {}) {
   const words = text.split(/\s+/).filter(Boolean).length;
   const hasNumber = /\d/.test(text.replace(DATE_RANGE, "").replace(/\b(?:19|20)\d{2}\b/g, ""));
   if (id === "summary") {
-    if (words < 20) tips.push("Aim for 2–3 lines: target role, top skills and one proof point.");
-    if (words > 80) tips.push("Trim to under 80 words — recruiters skim this in seconds.");
+    if (words < 20) tips.push("Aim for 2 to 3 lines: target role, top skills and one proof point.");
+    if (words > 80) tips.push("Trim to under 80 words. Recruiters skim this in seconds.");
   } else if (id === "education") {
     if (!/\b(?:19|20)\d{2}\b/.test(text)) tips.push("Add your graduation year (or expected year).");
-    if (!formatCgpa(profile.cgpa) && !/cgpa|gpa|cpi|%|percent/i.test(text)) tips.push("Add your CGPA or percentage — campus filters check it.");
+    if (!formatCgpa(profile.cgpa) && !/cgpa|gpa|cpi|%|percent/i.test(text)) tips.push("Add your CGPA or percentage. Campus filters check it.");
   } else if (id === "skills") {
     const items = text.split(/[,|\n•·;]/).map((item) => item.replace(/^[^:]*:/, "").trim()).filter(Boolean);
     if (items.length < 6) tips.push("List at least 6 specific skills (languages, tools, frameworks).");

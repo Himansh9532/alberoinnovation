@@ -192,7 +192,7 @@ export function nextBestAction({ hasResume, hasAtsCheck, interviewCount, assessm
     return {
       id: "resume",
       title: "Upload or build your resume",
-      description: "Everything else — ATS checks, role matching and interview questions — works better once your resume is here.",
+      description: "ATS checks, role matching and interview questions all work better once your resume is here.",
       cta: "Add my resume",
       to: "/resume/dashboard",
       secondary: { label: "Build one from scratch", to: "/resume/builder" },

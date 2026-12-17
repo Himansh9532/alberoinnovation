@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { buildTopicBreakdown, getWrongQuestions, scoreLocalQuiz } from "../../practice/services/practice-records.js";
+import ScoreRule from "../../../components/shared/ScoreRule.jsx";
 import "../../practice/practice.css";
 
 const letter = (index) => String.fromCharCode(65 + index);
@@ -45,7 +46,7 @@ function RetakeQuiz({ questions, onClose }) {
 
   return (
     <section className="practice-retake" aria-label="Retake the questions you got wrong">
-      <div className="practice-retake-top"><span>Retake · question {index + 1} of {questions.length}</span><button type="button" className="practice-button practice-button-ghost" onClick={onClose}>Close</button></div>
+      <div className="practice-retake-top"><span>Retake, question {index + 1} of {questions.length}</span><button type="button" className="practice-button practice-button-ghost" onClick={onClose}>Close</button></div>
       <h4>{current.question}</h4>
       <div className="practice-options" role="radiogroup" aria-label={`Answers for retake question ${index + 1}`}>
         {current.options.map((option, optionIndex) => (
@@ -58,7 +59,7 @@ function RetakeQuiz({ questions, onClose }) {
         <button type="button" className="practice-button practice-button-ghost" disabled={index === 0} onClick={() => setIndex((value) => value - 1)}>Previous</button>
         {index === questions.length - 1
           ? <button type="button" className="practice-button practice-button-primary" disabled={selections[index] === null} onClick={() => setDone(true)}>See retake result</button>
-          : <button type="button" className="practice-button practice-button-primary" disabled={selections[index] === null} onClick={() => setIndex((value) => value + 1)}>Next <ArrowRight size={14} aria-hidden="true" /></button>}
+          : <button type="button" className="practice-button practice-button-primary" disabled={selections[index] === null} onClick={() => setIndex((value) => value + 1)}>Next</button>}
       </div>
     </section>
   );
@@ -76,13 +77,11 @@ export default function AssessmentResultDetails({ result, headingLevel = 2, onRe
   return (
     <section className="practice-result" aria-label="Assessment result">
       <div className="practice-score-card">
-        <div className={`practice-score-ring tone-${tone(result.score)}`} style={{ "--score": `${result.score}%` }} role="img" aria-label={`Score ${result.score} out of 100`}>
-          <span><strong>{result.score}</strong><small>/ 100</small></span>
-        </div>
+        <ScoreRule value={result.score} tone={tone(result.score)} label="Score" />
         <div>
-          <span className="practice-eyebrow">{[result.course, result.domain].filter(Boolean).join(" · ") || "Skill assessment"}</span>
           <Heading>{correctCount} of {result.totalQuestions} correct</Heading>
-          <p>{result.score >= 80 ? "Strong work — keep building on this knowledge." : result.score >= 50 ? "Good progress — review the topics below to strengthen your weaker areas." : "A useful starting point. Review the explanations below and retake the questions you missed."}</p>
+          <p className="practice-context">{[result.course, result.domain].filter(Boolean).join(", ") || "Skill assessment"}</p>
+          <p>{result.score >= 80 ? "Strong work. Keep building on this knowledge." : result.score >= 50 ? "Good progress. Review the topics below to strengthen your weaker areas." : "A useful starting point. Review the explanations below and retake the questions you missed."}</p>
         </div>
       </div>
 

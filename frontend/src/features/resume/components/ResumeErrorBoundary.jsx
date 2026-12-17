@@ -27,7 +27,7 @@ export class ResumeErrorBoundary extends Component {
     return (
       <section className="rs-card rs-crash" role="alert">
         <h2>Something went wrong showing this page</h2>
-        <p>Your saved resume data may be in a format this page can't read. Try again first. If it keeps happening, reset the resume workspace — this clears the current resume text and builder details in this browser. Saved versions are kept.</p>
+        <p>Your saved resume data may be in a format this page can't read. Try again first. If it keeps happening, reset the resume workspace; this clears the current resume text and builder details in this browser. Saved versions are kept.</p>
         <div className="rs-actions">
           <button type="button" className="secondary-button" onClick={() => this.setState({ error: null })}>Try again</button>
           <button

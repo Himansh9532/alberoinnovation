@@ -11,7 +11,7 @@ export const TARGET_ROLES = [
 
 export const EXPERIENCE_LEVELS = [
   { id: "fresher", label: "Fresher / final-year student" },
-  { id: "0-2", label: "0–2 years" },
-  { id: "2-5", label: "2–5 years" },
+  { id: "0-2", label: "0 to 2 years" },
+  { id: "2-5", label: "2 to 5 years" },
   { id: "5+", label: "5+ years" },
 ];

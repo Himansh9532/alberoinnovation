@@ -105,8 +105,8 @@ export async function extractResumeFile(file) {
   }
   if (result.text.replace(/\s/g, "").length < 150) {
     throw new ResumeExtractionError(result.meta.kind === "pdf"
-      ? "This PDF looks scanned (a picture of text), so almost nothing can be read — an ATS would see the same blank page. Export your resume as a text-based PDF or DOCX from Word or Google Docs."
-      : "Almost no text could be read from that file. An ATS would see the same blank page — export your resume as a text-based PDF or DOCX, not a scan or image.");
+      ? "This PDF looks scanned (a picture of text), so almost nothing can be read. An ATS would see the same blank page. Export your resume as a text-based PDF or DOCX from Word or Google Docs."
+      : "Almost no text could be read from that file. An ATS would see the same blank page. Export your resume as a text-based PDF or DOCX, not a scan or image.");
   }
   return result;
 }

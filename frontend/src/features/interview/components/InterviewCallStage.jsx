@@ -6,10 +6,10 @@ import VirtualInterviewer from "./VirtualInterviewer";
 function describeCameraError(error) {
   const name = error?.name || "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
-    return "Your camera is blocked for this site. To see yourself, allow the camera from the icon in your browser's address bar, then press Camera. It's optional — the interview works without it, and video is never recorded.";
+    return "Your camera is blocked for this site. To see yourself, allow the camera from the icon in your browser's address bar, then press Camera. It's optional: the interview works without it, and video is never recorded.";
   }
   if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") {
-    return "No camera was found. That's fine — your camera is optional and the interview works without it.";
+    return "No camera was found. That's fine: your camera is optional and the interview works without it.";
   }
   if (name === "NotReadableError" || name === "TrackStartError") {
     return "Your camera is being used by another app. Close that app and press Camera to try again, or continue without it.";
@@ -98,7 +98,7 @@ export default function InterviewCallStage({
           )}
           <div className="call-participant-name">
             <span>{candidateName} (You)</span>
-            {cameraEnabled ? <Camera size={14} /> : <CameraOff size={14} />}
+            {cameraEnabled ? <Camera size={14} aria-hidden="true" /> : <CameraOff size={14} aria-hidden="true" />}
           </div>
         </div>
 
@@ -118,7 +118,7 @@ export default function InterviewCallStage({
             aria-label={recording ? "Stop recording answer" : "Start recording answer"}
             title={recording ? "Stop recording answer" : "Record answer"}
           >
-            {recording ? <MicOff size={18} /> : <Mic size={18} />}
+            {recording ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
             <span>{recording ? "Stop" : "Record"}</span>
           </button>
           <button
@@ -128,7 +128,7 @@ export default function InterviewCallStage({
             aria-label={cameraEnabled ? "Turn camera off" : "Turn camera on"}
             title={cameraEnabled ? "Turn camera off" : "Turn camera on"}
           >
-            {cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
+            {cameraEnabled ? <Camera size={18} aria-hidden="true" /> : <CameraOff size={18} aria-hidden="true" />}
             <span>{cameraEnabled ? "Camera on" : "Camera"}</span>
           </button>
         </div>

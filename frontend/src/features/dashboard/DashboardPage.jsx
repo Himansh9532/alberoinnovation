@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookMarked, ClipboardCheck, Compass, CreditCard, FileText, Mic, TriangleAlert } from "lucide-react";
+import { BookMarked, ClipboardCheck, Compass, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api-client.js";
 import { RESEARCH_LIBRARY_KEY } from "../research/research-utils.js";
@@ -118,15 +118,12 @@ function useAtsReadiness(resumeText) {
   return readiness;
 }
 
-function StatusCard({ icon: Icon, title, to, linkLabel, children }) {
+function StatusCard({ title, to, linkLabel, children }) {
   return (
     <section className="dash-card dash-status" aria-labelledby={`dash-status-${title.replace(/\W+/g, "-").toLowerCase()}`}>
-      <div className="dash-status-head">
-        <span className="dash-status-icon" aria-hidden="true"><Icon size={18} /></span>
-        <h2 id={`dash-status-${title.replace(/\W+/g, "-").toLowerCase()}`}>{title}</h2>
-      </div>
+      <h2 id={`dash-status-${title.replace(/\W+/g, "-").toLowerCase()}`}>{title}</h2>
       <div className="dash-status-body">{children}</div>
-      {to && <Link to={to} className="dash-text-link">{linkLabel} <ArrowRight size={15} aria-hidden="true" /></Link>}
+      {to && <Link to={to} className="dash-text-link">{linkLabel}</Link>}
     </section>
   );
 }
@@ -160,18 +157,16 @@ export default function DashboardPage({ user }) {
       <div className="wrap dash-wrap">
         <header className="dash-welcome">
           <div className="dash-welcome-copy">
-            <span className="dash-eyebrow">Your career workspace</span>
             <h1>Welcome back, {firstName}.</h1>
-            <p>Here is where your resume, practice and plans stand today — and the one thing worth doing next.</p>
+            <p>Here is where your resume, practice and plans stand today, and the one thing worth doing next.</p>
           </div>
         </header>
 
-        <section className="dash-card dash-next" aria-labelledby="dash-next-title">
-          <span className="dash-eyebrow">Next best step</span>
+        <section className="dash-card dash-next crop" aria-labelledby="dash-next-title">
           <h2 id="dash-next-title">{action.title}</h2>
           <p>{action.description}</p>
           <div className="dash-next-actions">
-            <Link to={action.to} className="primary-button dash-button">{action.cta} <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link to={action.to} className="primary-button dash-button">{action.cta}</Link>
             {action.secondary && <Link to={action.secondary.to} className="secondary-button dash-button">{action.secondary.label}</Link>}
           </div>
         </section>
@@ -187,7 +182,7 @@ export default function DashboardPage({ user }) {
         )}
 
         <div className="dash-status-grid">
-          <StatusCard icon={FileText} title="Resume" to={resumeWords ? "/ats-checker" : "/resume/dashboard"} linkLabel={resumeWords ? "Check against a job" : "Add your resume"}>
+          <StatusCard title="Resume" to={resumeWords ? "/ats-checker" : "/resume/dashboard"} linkLabel={resumeWords ? "Check against a job" : "Add your resume"}>
             {resumeWords ? (
               <>
                 <p className="dash-figure"><strong>{resumeWords.toLocaleString("en-IN")}</strong> words saved</p>
@@ -198,7 +193,7 @@ export default function DashboardPage({ user }) {
                 {data.atsLastCheck && (
                   <p className="dash-detail">
                     Last job check{data.atsLastCheck.jobTitle ? ` (${data.atsLastCheck.jobTitle})` : ""}: {data.atsLastCheck.score !== null ? `${data.atsLastCheck.score}/100` : "done"}
-                    {data.atsLastCheck.checkedAt ? ` · ${formatDate(data.atsLastCheck.checkedAt)}` : ""}
+                    {data.atsLastCheck.checkedAt ? ` on ${formatDate(data.atsLastCheck.checkedAt)}` : ""}
                   </p>
                 )}
                 <p className="dash-note">Readiness is a general format and content estimate, not a match to any job.</p>
@@ -208,17 +203,17 @@ export default function DashboardPage({ user }) {
             )}
           </StatusCard>
 
-          <StatusCard icon={Mic} title="Practice" to="/interview" linkLabel="Go to AI Interview">
+          <StatusCard title="Practice" to="/interview" linkLabel="Go to AI Interview">
             <dl className="dash-stats">
               <div><dt>Interviews</dt><dd>{summary.interviewCount}</dd></div>
-              <div><dt>Interview avg.</dt><dd>{summary.interviewAverage === null ? "—" : `${summary.interviewAverage}%`}</dd></div>
+              <div><dt>Interview avg.</dt><dd>{summary.interviewAverage === null ? "None yet" : `${summary.interviewAverage}%`}</dd></div>
               <div><dt>Assessments</dt><dd>{summary.assessmentCount}</dd></div>
-              <div><dt>Assessment avg.</dt><dd>{summary.assessmentAverage === null ? "—" : `${summary.assessmentAverage}%`}</dd></div>
+              <div><dt>Assessment avg.</dt><dd>{summary.assessmentAverage === null ? "None yet" : `${summary.assessmentAverage}%`}</dd></div>
             </dl>
             <p className="dash-detail">{summary.lastDate ? `Last practice: ${formatDate(summary.lastDate)}` : "No practice sessions yet."}</p>
           </StatusCard>
 
-          <StatusCard icon={CreditCard} title="Plan & credits" to="/pricing" linkLabel={plan.status === "demo" ? "See plans" : "Plans & billing"}>
+          <StatusCard title="Plan & credits" to="/pricing" linkLabel={plan.status === "demo" ? "See plans" : "Plans & billing"}>
             {plan.status === "demo" && (
               <>
                 <p className="dash-figure"><strong>Demo account</strong></p>
@@ -229,7 +224,7 @@ export default function DashboardPage({ user }) {
             {plan.status === "error" && <p className="dash-detail">{plan.message}</p>}
             {plan.status === "ready" && (
               <>
-                <p className="dash-figure"><strong>{plan.usage.plan}</strong> plan{plan.usage.expiresAt ? ` · until ${formatDate(plan.usage.expiresAt)}` : ""}</p>
+                <p className="dash-figure"><strong>{plan.usage.plan}</strong> plan{plan.usage.expiresAt ? ` until ${formatDate(plan.usage.expiresAt)}` : ""}</p>
                 <ul className="dash-usage">
                   {plan.usage.rows.map((row) => (
                     <li key={row.label}>
@@ -243,7 +238,7 @@ export default function DashboardPage({ user }) {
             )}
           </StatusCard>
 
-          <StatusCard icon={BookMarked} title="Research library" to="/research" linkLabel="Open Research Papers">
+          <StatusCard title="Research library" to="/research" linkLabel="Open Research Papers">
             {data.libraryCount === null ? (
               <p className="dash-detail">Your saved papers on this device could not be read.</p>
             ) : (
@@ -259,7 +254,7 @@ export default function DashboardPage({ user }) {
           <section className="dash-card dash-activity" aria-labelledby="dash-activity-title">
             <div className="dash-section-head">
               <h2 id="dash-activity-title">Recent activity</h2>
-              {totalCompleted > 0 && <span className="dash-muted">{totalCompleted} completed · showing {recent.length}</span>}
+              {totalCompleted > 0 && <span className="dash-muted">Showing {recent.length} of {totalCompleted} completed</span>}
             </div>
             {recent.length ? (
               <ul className="dash-activity-list">
@@ -280,8 +275,8 @@ export default function DashboardPage({ user }) {
               <p className="dash-empty">Finish a mock interview or a skill assessment and your results will be listed here.</p>
             )}
             <div className="dash-view-all">
-              <Link to="/interview" className="dash-text-link">All interviews <ArrowRight size={15} aria-hidden="true" /></Link>
-              <Link to="/assessment" className="dash-text-link">All assessments <ArrowRight size={15} aria-hidden="true" /></Link>
+              <Link to="/interview" className="dash-text-link">All interviews</Link>
+              <Link to="/assessment" className="dash-text-link">All assessments</Link>
             </div>
           </section>
 
@@ -290,17 +285,17 @@ export default function DashboardPage({ user }) {
             <Link to="/domains" className="dash-shortcut">
               <Compass size={18} aria-hidden="true" />
               <span><strong>Career Explorer</strong><small>Pick a role, compare it with your resume, get a roadmap.</small></span>
-              <ArrowRight size={16} aria-hidden="true" />
+             
             </Link>
             <Link to="/assessment" className="dash-shortcut">
               <ClipboardCheck size={18} aria-hidden="true" />
               <span><strong>Skill Assessment</strong><small>Find the topics you need to revise.</small></span>
-              <ArrowRight size={16} aria-hidden="true" />
+             
             </Link>
             <Link to="/resources" className="dash-shortcut">
               <BookMarked size={18} aria-hidden="true" />
               <span><strong>Learning Resources</strong><small>Free courses, practice and aptitude prep.</small></span>
-              <ArrowRight size={16} aria-hidden="true" />
+             
             </Link>
           </section>
         </div>

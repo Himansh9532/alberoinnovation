@@ -25,8 +25,8 @@ export default function VirtualInterviewer({ speaking, speechMouthLevel, avatarI
           <span className="interviewer-name">{interviewerName}</span>
           <span className="interviewer-role">{interviewerRole}</span>
         </div>
-        <span className="interviewer-voice"><Volume2 size={15} /> {speaking ? "Speaking" : "Listening"}</span>
-        <span className="video-call-menu" aria-hidden="true"><MoreHorizontal size={19} /></span>
+        <span className="interviewer-voice"><Volume2 size={15} aria-hidden="true" /> {speaking ? "Speaking" : "Listening"}</span>
+        <span className="video-call-menu" aria-hidden="true"><MoreHorizontal size={19} aria-hidden="true" /></span>
       </div>
     </div>
   );

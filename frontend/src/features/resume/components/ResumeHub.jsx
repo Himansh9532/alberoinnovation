@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, FileText, ListChecks, ShieldCheck, Sparkles, Target, Trash2 } from "lucide-react";
+import { FileText, ListChecks, ShieldCheck, Sparkles, Target, Trash2 } from "lucide-react";
 import { analyzeAts } from "../../../../../shared/ats/ats-engine.js";
 import { validateResumeText } from "../../../../../shared/resume-validation.js";
 import { friendlyApiError, requestResumeAI } from "../services/ai-client.js";
@@ -23,7 +23,6 @@ function AiReview({ resumeText, enabled }) {
     <section className="rs-card" aria-labelledby="rs-ai-review-title">
       <div className="rs-card-head">
         <div>
-          <span className="rs-eyebrow">AI writing coach</span>
           <h2 id="rs-ai-review-title">Get feedback on your wording</h2>
           <p>AI reads only the text above and suggests improvements. It can't verify your claims. Your text is sent to the AI provider only when you press the button.</p>
         </div>
@@ -36,7 +35,7 @@ function AiReview({ resumeText, enabled }) {
       <ApiError error={state.error} />
       {state.result && (
         <div className="rs-ai-result">
-          <span className="rs-guidance">AI guidance — check every point against your own experience</span>
+          <span className="rs-guidance">AI guidance: check every point against your own experience</span>
           <p>{state.result.summary}</p>
           <div className="rs-two-col">
             <div><h3>Strengths in your text</h3><ul>{state.result.strengths.map((item, index) => <li key={index}><strong>{item.point}</strong> <span className="rs-muted">“{item.evidence}”</span></li>)}</ul></div>
@@ -68,7 +67,6 @@ export function ResumeHub({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <span className="rs-eyebrow">Resume</span>
           <h1>Resume Hub</h1>
           <p>Upload your resume to see its ATS readiness score, what an applicant tracking system reads, and what to fix first.</p>
         </div>
@@ -86,7 +84,7 @@ export function ResumeHub({ store }) {
         </section>
       )}
 
-      <section className="rs-card rs-hub-upload" aria-labelledby="rs-upload-title">
+      <section className="rs-card rs-hub-upload crop" aria-labelledby="rs-upload-title">
         <div>
           <h2 id="rs-upload-title">{resumeText ? "Your resume" : "Start with your resume"}</h2>
           <p className="rs-privacy"><ShieldCheck size={15} aria-hidden="true" />{cloudEnabled
@@ -106,14 +104,14 @@ export function ResumeHub({ store }) {
 
       {analysis && (
         <>
-          {extraction.requiresOcr && <Message tone="warning">Part of this PDF has no selectable text (it may be scanned). An ATS can't read those parts — export a text-based PDF.</Message>}
-          {extraction.multiColumn && <Message tone="warning">This PDF uses side-by-side columns. We read the left column first, then the right — many ATS don't, and mix the columns together. A single-column layout is safer.</Message>}
+          {extraction.requiresOcr && <Message tone="warning">Part of this PDF has no selectable text (it may be scanned). An ATS can't read those parts, so export a text-based PDF.</Message>}
+          {extraction.multiColumn && <Message tone="warning">This PDF uses side-by-side columns. We read the left column first, then the right. Many ATS don't, and mix the columns together. A single-column layout is safer.</Message>}
 
           <dl className="rs-facts" aria-label="What we read from your resume">
             <div><dt>Words</dt><dd>{resume.wordCount.toLocaleString("en-IN")}</dd></div>
             <div><dt>Sections recognised</dt><dd>{resume.sectionNames.length}</dd></div>
             <div><dt>Hard skills recognised</dt><dd>{hardSkills}</dd></div>
-            <div><dt>Email / phone</dt><dd>{resume.contact.email ? "Email ✓" : "No email"} · {resume.contact.phone ? "Phone ✓" : "No phone"}</dd></div>
+            <div><dt>Email / phone</dt><dd>{resume.contact.email ? "Email found" : "No email"}, {resume.contact.phone ? "phone found" : "no phone"}</dd></div>
           </dl>
 
           <section className="rs-card" aria-labelledby="rs-readiness-title">
@@ -124,7 +122,7 @@ export function ResumeHub({ store }) {
               </div>
               <div className="rs-actions">
                 <Link to="/ats-checker" className="secondary-button"><FileText size={16} aria-hidden="true" />Full ATS check</Link>
-                <Link to="/resume/match-tailor" className="primary-button"><Target size={16} aria-hidden="true" />Tailor to a job <ArrowRight size={15} aria-hidden="true" /></Link>
+                <Link to="/resume/match-tailor" className="primary-button"><Target size={16} aria-hidden="true" />Tailor to a job</Link>
               </div>
             </div>
             <AtsReport result={analysis} title="ATS readiness score" />
@@ -146,7 +144,7 @@ export function ResumeHub({ store }) {
           <ul className="rs-checklist">
             <li>An ATS readiness score with every point explained</li>
             <li>The exact text an ATS extracts from your PDF or DOCX</li>
-            <li>A prioritised list of fixes — format, sections, wording</li>
+            <li>A prioritised list of fixes: format, sections, wording</li>
             <li>Job-specific matching in <Link to="/resume/match-tailor">Tailor to a Job</Link></li>
           </ul>
         </section>

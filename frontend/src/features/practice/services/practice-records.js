@@ -194,7 +194,7 @@ export function getResumeTextIssue(text) {
   if (length >= MIN_RESUME_TEXT_LENGTH) return "";
   return length === 0
     ? "We couldn't find readable text in that resume. Try a text-based PDF, DOCX, or TXT file."
-    : `We could only read ${length} characters from this resume — at least ${MIN_RESUME_TEXT_LENGTH} are needed to tailor your questions. Try a text-based PDF or DOCX with more detail.`;
+    : `We could only read ${length} characters from this resume. At least ${MIN_RESUME_TEXT_LENGTH} are needed to tailor your questions. Try a text-based PDF or DOCX with more detail.`;
 }
 
 /** Appends a speech transcript to text the candidate already typed. */

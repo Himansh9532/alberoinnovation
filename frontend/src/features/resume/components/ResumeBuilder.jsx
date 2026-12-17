@@ -82,7 +82,7 @@ function TemplatePicker({ profile, onPick, onColor, expanded, setExpanded }) {
       <div className="rs-card-head">
         <div>
           <h2 id="rs-template-title">Template: {template.name}</h2>
-          <p>{isAtsFriendlyTemplate(template) ? "Single column, ATS-safe." : "Visual layout — great for email and portfolios, but some ATS read it out of order."}</p>
+          <p>{isAtsFriendlyTemplate(template) ? "Single column, ATS-safe." : "Visual layout: great for email and portfolios, but some ATS read it out of order."}</p>
         </div>
         <button type="button" className="secondary-button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Done" : "Change template"}</button>
       </div>
@@ -318,7 +318,7 @@ export function ResumeBuilder({ store }) {
       return;
     }
     if (!validation.valid) {
-      setStatus({ tone: "error", text: "Not saved yet — add at least two sections with real detail (for example Education and Skills, or Projects) so it reads as a complete resume." });
+      setStatus({ tone: "error", text: "Not saved yet. Add at least two sections with real detail (for example Education and Skills, or Projects) so it reads as a complete resume." });
       return;
     }
     patchProfile({ lastSavedFromBuilder: true }, { immediate: true });
@@ -346,9 +346,8 @@ export function ResumeBuilder({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <span className="rs-eyebrow">Resume</span>
           <h1>Resume Builder</h1>
-          <p>Fill in real details — internships, projects, CGPA, positions of responsibility — and watch a one-page, ATS-safe resume take shape.</p>
+          <p>Fill in real details (internships, projects, CGPA, positions of responsibility) and watch a one-page, ATS-safe resume take shape.</p>
         </div>
         <div className="rs-actions">
           <button type="button" className="primary-button" onClick={saveAsResume}><Check size={16} aria-hidden="true" />Save as my resume</button>
@@ -367,7 +366,7 @@ export function ResumeBuilder({ store }) {
         <div className="rs-builder-editor">
           <details className="rs-card rs-details">
             <summary>Import from pasted text</summary>
-            <p>Paste resume text from a document or an AI tool. We sort it into sections on this device — nothing is sent anywhere. This replaces the details below (template and photo are kept).</p>
+            <p>Paste resume text from a document or an AI tool. We sort it into sections on this device; nothing is sent anywhere. This replaces the details below (template and photo are kept).</p>
             <label className="rs-field"><span className="rs-sr">Resume text to import</span><textarea rows={8} value={pasted} onChange={(event) => { setPasted(event.target.value); setImportStatus(null); }} placeholder={"PRIYA SHARMA\npriya@example.com | +91 98765 43210\n\nEDUCATION\nB.Tech CSE, VIT, 2021 – 2025, CGPA 8.4\n\nPROJECTS\n…"} /></label>
             <button type="button" className="secondary-button" onClick={importPasted} disabled={!pasted.trim()}>Import and fill</button>
             {importStatus && <Message tone={importStatus.tone}>{importStatus.text}</Message>}
@@ -422,9 +421,9 @@ export function ResumeBuilder({ store }) {
 
         <aside className="rs-builder-preview" aria-label="Live preview">
           <div className="rs-meter" data-tone={fillTone}>
-            <div><strong>{pageFill ? (pageFill > 1 ? `About ${Math.ceil(pageFill)} pages` : `${fillPercent}% of one page`) : "—"}</strong><span>{wordCount} words</span></div>
+            <div><strong>{pageFill ? (pageFill > 1 ? `About ${Math.ceil(pageFill)} pages` : `${fillPercent}% of one page`) : "Empty"}</strong><span>{wordCount} words</span></div>
             <span className="rs-bar" role="meter" aria-label="One-page length" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(fillPercent, 100)}><i style={{ width: `${Math.min(fillPercent, 100)}%` }} /></span>
-            <small>{fillTone === "over" ? "Over one page — freshers should trim to a single page." : fillTone === "good" ? "A full, single page. Ideal for freshers." : "Room to add a project, internship or achievement."}</small>
+            <small>{fillTone === "over" ? "Over one page. Freshers should trim to a single page." : fillTone === "good" ? "A full, single page. Ideal for freshers." : "Room to add a project, internship or achievement."}</small>
           </div>
           <div className="rs-preview-frame">
             <ScaledResume {...documentProps} onPageFill={handlePageFill} showPageBreak onSpacingChange={changeSpacing} onRenameSection={(id) => { setMobileView("edit"); setRenameRequest({ id, at: Date.now() }); }} />

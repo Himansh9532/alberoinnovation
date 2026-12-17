@@ -51,7 +51,7 @@ function JobCard({ job, savedItem, onOpen, onSave, onApply, busy }) {
         <div className="jd-card-title">
           <h3><button type="button" className="jd-link-button" onClick={() => onOpen(job)}>{job.title}</button></h3>
           <p>{job.company}</p>
-          <p className="jd-card-meta"><MapPin size={13} aria-hidden="true" />{job.location || "Location not stated"}{salary && <> · {salary}</>}</p>
+          <p className="jd-card-meta"><MapPin size={13} aria-hidden="true" />{job.location || "Location not stated"}{salary && <>, {salary}</>}</p>
         </div>
         <MatchBadge match={job.match} />
       </div>
@@ -64,8 +64,8 @@ function JobCard({ job, savedItem, onOpen, onSave, onApply, busy }) {
       <div className="jd-card-foot">
         <p className="rs-muted">
           <Briefcase size={13} aria-hidden="true" /> {job.sourceLabel}{job.alsoOn?.length ? ` + ${job.alsoOn.join(", ")}` : ""}
-          {postedLabel(job) && <> · <Clock size={13} aria-hidden="true" /> {postedLabel(job)}</>}
-          {deadlineLabel(job) && <> · {deadlineLabel(job)}</>}
+          {postedLabel(job) && <>, <Clock size={13} aria-hidden="true" /> {postedLabel(job)}</>}
+          {deadlineLabel(job) && <>, {deadlineLabel(job)}</>}
         </p>
         <div className="rs-actions">
           <button type="button" className="secondary-button" onClick={() => onOpen(job)}>View job</button>
@@ -110,7 +110,7 @@ export function DiscoverView({ workspace, onOpen, onSave, onApply, busyId }) {
       <section className="rs-card jd-search-head" aria-label="Discovery settings">
         <div>
           <h2>Matching jobs for {[...new Set(searching)].slice(0, 3).join(", ")}</h2>
-          <p className="rs-muted">{places.length ? `Preferred locations: ${places.join(", ")}.` : "No preferred locations set — showing jobs anywhere."} <Link to="/jobs/profile">Edit profile & preferences</Link></p>
+          <p className="rs-muted">{places.length ? `Preferred locations: ${places.join(", ")}.` : "No preferred locations set, showing jobs anywhere."} <Link to="/jobs/profile">Edit profile & preferences</Link></p>
         </div>
         <div className="rs-actions">
           <button type="button" className="primary-button" onClick={() => void runDiscovery()} disabled={discovery.loading}><Search size={16} aria-hidden="true" />{discovery.loading ? "Finding jobs…" : discovery.ran ? "Search again" : "Find matching jobs"}</button>
@@ -126,7 +126,7 @@ export function DiscoverView({ workspace, onOpen, onSave, onApply, busyId }) {
         <>
           <div className="jd-toolbar">
             <p className="rs-muted" role="status">
-              {visible.length} of {discovery.jobs.length} matching listings{discovery.total > discovery.jobs.length ? ` (top ${discovery.jobs.length} of ${discovery.total} found)` : ""} · updated {relativeTime(discovery.fetchedAt)}
+              {visible.length} of {discovery.jobs.length} matching listings{discovery.total > discovery.jobs.length ? ` (top ${discovery.jobs.length} of ${discovery.total} found)` : ""}, updated {relativeTime(discovery.fetchedAt)}
             </p>
             <div className="jd-toolbar-controls">
               <button type="button" className="secondary-button jd-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls="jd-filters"><SlidersHorizontal size={15} aria-hidden="true" />Filters{activeFilters ? ` (${activeFilters})` : ""}</button>

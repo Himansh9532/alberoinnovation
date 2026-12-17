@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ClipboardList, History, Mic, PlayCircle } from "lucide-react";
+import { ArrowLeft, ClipboardList, History, Mic, PlayCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentUser } from "../../data/dashboardActivity";
 import InterviewResultDetails from "../interview/components/InterviewResultDetails.jsx";
@@ -27,7 +27,6 @@ import "./practice.css";
 
 const HUBS = {
   interview: {
-    eyebrow: "Practice · AI mock interview",
     title: "AI Interview",
     lead: "Practise a technical, HR, managerial or campus-placement round built from your resume. Every answer gets a score, feedback and a model answer.",
     startTo: "/interview/start",
@@ -40,12 +39,11 @@ const HUBS = {
     emptyCopy: "Your completed interviews will appear here with their scores and question-by-question feedback.",
     steps: [
       "Upload your resume and pick a round, domain and length.",
-      "Answer by speaking or typing — skip or finish early any time.",
+      "Answer by speaking or typing. Skip or finish early any time.",
       "Review your score, feedback and model answers, then practise weak questions again.",
     ],
   },
   assessment: {
-    eyebrow: "Practice · Skill assessment",
     title: "Skill Assessment",
     lead: "Take a 20-question multiple-choice test for your branch and domain. See a topic-wise breakdown and retake the questions you missed.",
     startTo: "/assessment/start",
@@ -58,7 +56,7 @@ const HUBS = {
     emptyCopy: "Your completed assessments will appear here with scores, topic breakdowns and explanations.",
     steps: [
       "Choose your branch, course and domain.",
-      "Answer 20 AI-generated questions at your own pace — no webcam, no timer.",
+      "Answer 20 AI-generated questions at your own pace: no webcam, no timer.",
       "See your topic-wise breakdown, explanations and retake the ones you got wrong.",
     ],
   },
@@ -82,8 +80,8 @@ function readInterviewRecords() {
 }
 
 function resultTitle(kind, item) {
-  if (kind === "interview") return `${item.domain || "Practice interview"} · ${getRoundLabel(item.roundType)}`;
-  return [item.domain, item.course].filter(Boolean).join(" · ") || "Skill assessment";
+  if (kind === "interview") return `${item.domain || "Practice interview"}, ${getRoundLabel(item.roundType)}`;
+  return [item.domain, item.course].filter(Boolean).join(", ") || "Skill assessment";
 }
 
 function scoreTone(score) {
@@ -166,8 +164,8 @@ function PracticeHub({ kind }) {
           {selected ? (
             <>
               <header className="practice-page-header">
-                <span className="practice-eyebrow">{formatPracticeDate(selected.completedAt || selected.evaluatedAt)}</span>
                 <h1>{resultTitle(kind, selected)}</h1>
+                <p className="practice-context">{formatPracticeDate(selected.completedAt || selected.evaluatedAt)}</p>
                 {selected.branch && <p className="practice-lead">{selected.branch}</p>}
               </header>
               <ResultDetails kind={kind} result={selected} />
@@ -179,7 +177,7 @@ function PracticeHub({ kind }) {
             </section>
           )}
           <div className="practice-question-actions">
-            <Link to={hub.startTo} className="practice-button practice-button-primary">{hub.startLabel} <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link to={hub.startTo} className="practice-button practice-button-primary">{hub.startLabel}</Link>
           </div>
         </div>
       </main>
@@ -195,7 +193,6 @@ function PracticeHub({ kind }) {
       <div className="practice-wrap">
         <header className="practice-hub-hero">
           <div>
-            <span className="practice-eyebrow">{hub.eyebrow}</span>
             <h1>{hub.title}</h1>
             <p className="practice-lead">{hub.lead}</p>
           </div>
@@ -206,7 +203,7 @@ function PracticeHub({ kind }) {
           <div className="practice-resume-banner" role="status">
             <div>
               <strong>{unfinished.stage === "pending" ? "Your last interview is waiting for its result" : `You have an unfinished ${kind}`}</strong>
-              <span>{unfinished.domain} · {answeredCount} of {unfinished.questions.length} answered · saved in this browser tab</span>
+              <span>{unfinished.domain}, {answeredCount} of {unfinished.questions.length} answered, saved in this browser tab</span>
             </div>
             <div className="practice-question-actions">
               <Link to={`${hub.startTo}?resume=1`} className="practice-button practice-button-primary"><PlayCircle size={16} aria-hidden="true" /> {unfinished.stage === "pending" ? "Get my result" : "Resume"}</Link>
@@ -237,7 +234,7 @@ function PracticeHub({ kind }) {
               <div className="practice-empty">
                 <strong>{hub.emptyTitle}</strong>
                 <p>{hub.emptyCopy}</p>
-                <Link to={hub.startTo} className="practice-button practice-button-secondary">{hub.startLabel} <ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link to={hub.startTo} className="practice-button practice-button-secondary">{hub.startLabel}</Link>
               </div>
             )}
             <p className="practice-hint">History is stored in this browser on this device.</p>

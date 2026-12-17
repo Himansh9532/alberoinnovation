@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Download, Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatApaCitation } from "./services/citations.js";
 import { downloadFile, filterLibrary, parseStoredLibrary, RESEARCH_LIBRARY_KEY } from "./services/research-library.js";
@@ -65,11 +65,10 @@ export default function ResearchMakerPage() {
       <div className="wrap rp-wrap">
         <header className="rp-header">
           <div>
-            <p className="rp-eyebrow">Research</p>
             <h1>Research planner</h1>
-            <p className="rp-lede">Clarify your question, method and scope, then leave with a structured plan, a reproducible search query and your chosen sources. This is a planning template — it does not write your paper.</p>
+            <p className="rp-lede">Clarify your question, method and scope, then leave with a structured plan, a reproducible search query and your chosen sources. This is a planning template; it does not write your paper.</p>
           </div>
-          <Link className="secondary-button" to="/research">Search papers <ArrowRight size={16} /></Link>
+          <Link className="secondary-button" to="/research">Search papers</Link>
         </header>
 
         <section className="rp-section" aria-labelledby="rp-plan-form-heading">
@@ -123,7 +122,7 @@ export default function ResearchMakerPage() {
             </label>
             {formError && <p className="rp-alert rp-span-2" role="alert">{formError}</p>}
             <div className="rp-span-2">
-              <button type="submit" className="primary-button">Build research plan <ArrowRight size={16} /></button>
+              <button type="submit" className="primary-button">Build research plan</button>
             </div>
           </form>
         </section>
@@ -132,14 +131,14 @@ export default function ResearchMakerPage() {
           <section className="rp-section rp-plan" aria-live="polite" aria-labelledby="rp-outline-title">
             <div className="rp-results-head">
               <div>
-                <p className="rp-eyebrow">Research plan · {outline.format}</p>
                 <h2 id="rp-outline-title">{outline.title}</h2>
+                <p className="rp-muted">Research plan: {outline.format}</p>
               </div>
               <div className="rp-actions">
                 <Link className="secondary-button" to={getPaperSearchLink(outline)}>
-                  <Search size={16} /> Search papers with these keywords
+                  <Search size={16} aria-hidden="true" /> Search papers with these keywords
                 </Link>
-                <button type="button" className="primary-button" onClick={downloadPlan}><Download size={16} /> Download plan</button>
+                <button type="button" className="primary-button" onClick={downloadPlan}><Download size={16} aria-hidden="true" /> Download plan</button>
               </div>
             </div>
             <div className="rp-plan-grid">
@@ -178,7 +177,7 @@ export default function ResearchMakerPage() {
             </article>
 
             <article className="rp-card" aria-labelledby="rp-sources-heading">
-              <h3 id="rp-sources-heading">Sources from My Library <span className="rp-muted">({selectedSources.length} selected)</span></h3>
+              <h3 id="rp-sources-heading">Sources from My Library ({selectedSources.length} selected)</h3>
               {library.length === 0 ? (
                 <p className="rp-muted">Your library is empty. <Link to={getPaperSearchLink(outline)}>Search papers</Link>, save the relevant ones, then come back to add them to this plan.</p>
               ) : (
@@ -195,7 +194,7 @@ export default function ResearchMakerPage() {
                       <li key={item.id}>
                         <label className="rp-check" htmlFor={`rp-source-${item.id}`}>
                           <input id={`rp-source-${item.id}`} type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSource(item.id)} />
-                          <span>{item.title}<small className="rp-muted"> · {item.authors[0] || "Unknown author"}{item.year ? `, ${item.year}` : ""}</small></span>
+                          <span>{item.title}<small className="rp-muted">, {item.authors[0] || "Unknown author"}{item.year ? `, ${item.year}` : ""}</small></span>
                         </label>
                       </li>
                     ))}
@@ -208,7 +207,7 @@ export default function ResearchMakerPage() {
                 </>
               )}
             </article>
-            <p className="rp-muted">Planning template only — it does not find or verify sources, establish facts, or replace your guide’s and ethics committee’s advice. Evaluate evidence critically and cite every source you use.</p>
+            <p className="rp-muted">Planning template only; it does not find or verify sources, establish facts, or replace your guide’s and ethics committee’s advice. Evaluate evidence critically and cite every source you use.</p>
           </section>
         )}
       </div>

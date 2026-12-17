@@ -203,11 +203,11 @@ export function describeSearch(params) {
   const sort = SORT_OPTIONS.find((item) => item.value === params.sort)?.label;
   return [
     field || "All subject areas",
-    `${params.fromYear}–${params.toYear}`,
+    `${params.fromYear} to ${params.toYear}`,
     type,
     params.openAccessOnly ? "Open access only" : "",
     sort,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(", ");
 }
 
 export function getWorkTypeLabel(type) {

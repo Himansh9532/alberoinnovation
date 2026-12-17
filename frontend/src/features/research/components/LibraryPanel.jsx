@@ -52,7 +52,7 @@ const LibraryItem = memo(function LibraryItem({ item, onUpdate, onRemove }) {
         </h3>
         <p className="rp-card-authors">{item.authors.slice(0, 4).join(", ")}{item.authors.length > 4 ? ` + ${item.authors.length - 4} more` : ""}</p>
         <p className="rp-muted">
-          {[item.journal, item.year || "", item.doi ? `DOI ${bareDoi(item.doi)}` : ""].filter(Boolean).join(" · ")}
+          {[item.journal, item.year || "", item.doi ? `DOI ${bareDoi(item.doi)}` : ""].filter(Boolean).join(", ")}
         </p>
         {removed && <p className="rp-muted">This repository record was removed. The title opens a search for other versions.</p>}
       </div>
@@ -78,13 +78,13 @@ const LibraryItem = memo(function LibraryItem({ item, onUpdate, onRemove }) {
       </div>
       <div className="rp-actions">
         <button type="button" className="rp-action" aria-expanded={showCite} onClick={() => setShowCite((value) => !value)}>
-          <Quote size={15} /> Cite
+          <Quote size={15} aria-hidden="true" /> Cite
         </button>
         {item.pdfUrl && (
-          <a className="rp-action" href={item.pdfUrl} target="_blank" rel="noreferrer">PDF <ExternalLink size={14} /></a>
+          <a className="rp-action" href={item.pdfUrl} target="_blank" rel="noreferrer">PDF <ExternalLink size={14} aria-hidden="true" /></a>
         )}
         <button type="button" className="rp-action rp-action-danger" onClick={() => onRemove(item.id)}>
-          <Trash2 size={15} /> Remove
+          <Trash2 size={15} aria-hidden="true" /> Remove
         </button>
       </div>
       {showCite && <CitePanel paper={item} />}
@@ -110,13 +110,13 @@ export default function LibraryPanel({ library, message, onUpdate, onRemove, onM
   return (
     <div className="rp-panel-body">
       <div className="rp-toolbar">
-        <p className="rp-muted">Saved in this browser only (up to {RESEARCH_LIBRARY_LIMIT} papers) — not synced to your account.</p>
+        <p className="rp-muted">Saved in this browser only (up to {RESEARCH_LIBRARY_LIMIT} papers), not synced to your account.</p>
         <div className="rp-actions">
           <button type="button" className="secondary-button" onClick={() => exportCitations("bib")} disabled={!library.length}>
-            <FileText size={16} /> Export BibTeX
+            <FileText size={16} aria-hidden="true" /> Export BibTeX
           </button>
           <button type="button" className="secondary-button" onClick={() => exportCitations("ris")} disabled={!library.length}>
-            <FileText size={16} /> Export RIS
+            <FileText size={16} aria-hidden="true" /> Export RIS
           </button>
         </div>
       </div>

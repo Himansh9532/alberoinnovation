@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, LockKeyhole, LogOut, RefreshCw, Users } from "lucide-react";
+import { Download, LogOut, RefreshCw } from "lucide-react";
 import { apiUrl } from "../../services/api-client.js";
 import { createAdminCsv } from "./services/admin-export.js";
 import { readJsonResponse } from "../auth/services/http-response.js";
@@ -109,8 +109,6 @@ export default function AdminPage() {
     <main className="admin-page">
       {!token ? (
         <div className="admin-login-card">
-          <span className="admin-icon"><LockKeyhole size={22} /></span>
-          <p className="eyebrow">Secure area</p>
           <h1>Admin login</h1>
           <p>Sign in with your separately configured administrator account.</p>
           <form className="auth-form" onSubmit={handleLogin}>
@@ -124,27 +122,27 @@ export default function AdminPage() {
             </label>
             {error && <div id="admin-error" className="auth-error" role="alert">{error}</div>}
             <button className="primary-button auth-submit" type="submit" disabled={isLoading}>
-              {isLoading ? "Signing in..." : "Sign in"} <LockKeyhole size={16} />
+              {isLoading ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </div>
       ) : (
         <div className="admin-content">
           <header className="admin-header">
-            <div><p className="eyebrow">Albero Recruitment AI overview</p><h1>Admin dashboard</h1><p>Account activity and stored resume text size. Resume contents are not shown here.</p></div>
+            <div><h1>Admin dashboard</h1><p>Account activity and stored resume text size. Resume contents are not shown here.</p></div>
             <div className="admin-actions">
-              {stats && <button className="secondary-button" type="button" onClick={handleExport}><Download size={16} /> Download Excel (CSV)</button>}
-              <button className="secondary-button" type="button" onClick={() => void loadStats(token)} disabled={isLoading}><RefreshCw size={16} /> Refresh</button>
-              <button className="secondary-button" type="button" onClick={handleLogout}><LogOut size={16} /> Sign out</button>
+              {stats && <button className="secondary-button" type="button" onClick={handleExport}><Download size={16} aria-hidden="true" /> Download Excel (CSV)</button>}
+              <button className="secondary-button" type="button" onClick={() => void loadStats(token)} disabled={isLoading}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
+              <button className="secondary-button" type="button" onClick={handleLogout}><LogOut size={16} aria-hidden="true" /> Sign out</button>
             </div>
           </header>
           {error && <div className="auth-error" role="alert">{error}</div>}
           {stats ? (
             <>
               <section className="admin-stat-grid" aria-label="Usage totals">
-                <article className="admin-stat-card"><Users size={20} /><span>Total user accounts</span><strong>{stats.userCount.toLocaleString()}</strong></article>
-                <article className="admin-stat-card"><RefreshCw size={20} /><span>Recorded sign-ins</span><strong>{stats.totalLogins.toLocaleString()}</strong></article>
-                <article className="admin-stat-card"><LockKeyhole size={20} /><span>Resume text stored</span><strong>{formatBytes(stats.totalResumeBytes)}</strong></article>
+                <article className="admin-stat-card"><span>Total user accounts</span><strong>{stats.userCount.toLocaleString()}</strong></article>
+                <article className="admin-stat-card"><span>Recorded sign-ins</span><strong>{stats.totalLogins.toLocaleString()}</strong></article>
+                <article className="admin-stat-card"><span>Resume text stored</span><strong>{formatBytes(stats.totalResumeBytes)}</strong></article>
               </section>
               <section className="admin-users">
                 <div className="admin-users-heading"><div><h2>Recent user accounts</h2><p>Showing up to {stats.listedUserLimit} most recently active accounts.</p></div><span>{stats.users.length} shown</span></div>
@@ -153,9 +151,9 @@ export default function AdminPage() {
                     <thead><tr><th>Name</th><th>Email</th><th>Sign-ins</th><th>Resume</th><th>Resume text size</th><th>Last login</th></tr></thead>
                     <tbody>{stats.users.map((user) => (
                       <tr key={user.uid}>
-                        <td>{user.name}</td><td>{user.email || "—"}</td><td>{user.loginCount.toLocaleString()}</td>
+                        <td>{user.name}</td><td>{user.email || "None"}</td><td>{user.loginCount.toLocaleString()}</td>
                         <td>{user.resumePresent ? "Saved" : "Not saved"}</td><td>{formatBytes(user.resumeBytes)}</td>
-                        <td>{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : "—"}</td>
+                        <td>{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : "Never"}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -163,7 +161,7 @@ export default function AdminPage() {
                 </div>
               </section>
             </>
-          ) : !error ? <p role="status">Loading admin data...</p> : null}
+          ) : !error ? <p role="status">Loading admin data…</p> : null}
         </div>
       )}
     </main>

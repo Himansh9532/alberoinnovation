@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PLAN_PRICES_INR } from "../../../../shared/plan-pricing.js";
 
@@ -23,9 +23,8 @@ export default function UpgradeModal({ feature, onClose }) {
     }}>
       <section className="upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title" aria-describedby="upgrade-modal-description">
         <button ref={closeRef} type="button" className="upgrade-modal-close" onClick={onClose} aria-label="Close upgrade plans">
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
-        <span className="eyebrow">Practice limit reached</span>
         <h2 id="upgrade-modal-title">Keep practising with Albero Recruitment AI</h2>
         <p id="upgrade-modal-description">
           You've used the practice included in your current plan. Choose a plan to continue with {feature}.
@@ -42,9 +41,9 @@ export default function UpgradeModal({ feature, onClose }) {
             <span>12 AI mock interviews + 12 skill assessments (20 questions each) and 30 AI paper requests every month, plus all Resume AI tools</span>
           </article>
         </div>
-        <p className="upgrade-modal-note">The Free plan includes one AI practice session (an interview or an assessment). Each interview or assessment uses one credit, which covers its AI feedback and retries. Paid credits reset on the 1st of every month. Choose 1, 3, 6 or 12 months on the pricing page — a one-time purchase with no auto-renewal.</p>
+        <p className="upgrade-modal-note">The Free plan includes one AI practice session (an interview or an assessment). Each interview or assessment uses one credit, which covers its AI feedback and retries. Paid credits reset on the 1st of every month. Choose 1, 3, 6 or 12 months on the pricing page: a one-time purchase with no auto-renewal.</p>
         <Link to="/pricing" className="primary-button upgrade-modal-action">
-          View plans <ArrowRight size={16} />
+          View plans
         </Link>
       </section>
     </div>

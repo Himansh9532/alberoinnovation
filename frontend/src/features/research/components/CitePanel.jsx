@@ -23,7 +23,7 @@ export default function CitePanel({ paper }) {
           <span className="rp-cite-label">{style.id}</span>
           <p>{style.text}</p>
           <button type="button" className="rp-icon-button" onClick={() => handleCopy(style)} aria-label={`Copy ${style.id} citation`}>
-            {copied === style.id ? <Check size={15} /> : <Copy size={15} />}
+            {copied === style.id ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
             {copied === style.id ? "Copied" : "Copy"}
           </button>
         </div>

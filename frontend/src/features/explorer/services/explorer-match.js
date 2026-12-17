@@ -74,9 +74,9 @@ export function buildRoadmap(role, match = null) {
   if (!match) {
     foundation.push(...role.coreSkills.map((name) => ({ text: `Learn ${name}`, skill: name })));
   } else if (missingCore.length) {
-    foundation.push(...missingCore.map((name) => ({ text: `Learn ${name}${statusOf(name) === "related" ? " (you list a related skill — learn the exact one)" : ""}`, skill: name })));
+    foundation.push(...missingCore.map((name) => ({ text: `Learn ${name}${statusOf(name) === "related" ? " (you list a related skill; learn the exact one)" : ""}`, skill: name })));
   } else {
-    foundation.push({ text: "Your resume already lists every core skill — revise them so you can explain each one in an interview." });
+    foundation.push({ text: "Your resume already lists every core skill. Revise them so you can explain each one in an interview." });
   }
   if (missingExtra.length) foundation.push({ text: `Then add good-to-have skills: ${missingExtra.slice(0, 4).join(", ")}` });
 
@@ -86,7 +86,7 @@ export function buildRoadmap(role, match = null) {
   projects.push({ text: "Put each project on GitHub, Behance or a portfolio page and link it from your resume." });
 
   const jobReady = [
-    { text: match?.titleInResume ? `Your resume already names "${role.title}" — keep it in your headline.` : `Add the target title "${role.title}" to your resume headline or summary.` },
+    { text: match?.titleInResume ? `Your resume already names "${role.title}". Keep it in your headline.` : `Add the target title "${role.title}" to your resume headline or summary.` },
     { text: "Run the ATS checker against a real job description before each application." },
     { text: "Practise a mock interview for this role and review the feedback." },
   ];

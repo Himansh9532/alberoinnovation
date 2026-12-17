@@ -30,7 +30,7 @@ export function JobDetails({ job, savedItem, onClose, onSave, onApply, onTailor,
           <CompanyMark job={job} size={52} />
           <div>
             <h2 id="jd-dialog-title">{job.title}</h2>
-            <p className="rs-muted">{job.company} · {job.location || "Location not stated"}</p>
+            <p className="rs-muted">{job.company}, {job.location || "Location not stated"}</p>
           </div>
           <button type="button" className="jd-icon-button" onClick={() => ref.current?.close()} aria-label="Close job details"><X size={18} aria-hidden="true" /></button>
         </header>
