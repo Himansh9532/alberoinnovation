@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { FIELDS, ROLES, getRole, getRoleSkills, getRolesForField } from "../career-data.js";
 import { RESOURCES, RESOURCE_TYPES } from "../resources-data.js";
+import { ACADEMY_COURSES, ACADEMY_PROGRAMS } from "../academy-data.js";
 import { academicPaths } from "../../../data/academic-paths.js";
 import { buildRoadmap, buildRoleJobDescription, filterResources, matchRoleSkills, recommendResources, roleActionLinks } from "./explorer-match.js";
 
@@ -35,6 +36,22 @@ test("resources use official https URLs, known types and fields", () => {
     assert.ok(typeIds.has(resource.type), `${resource.id} type`);
     for (const field of resource.fields) assert.ok(fieldIds.has(field), `${resource.id} field ${field}`);
   }
+});
+
+test("Albero Academy courses link to the academy, show a fee and filter like resources", () => {
+  const ids = new Set([...RESOURCES, ...ACADEMY_COURSES].map((course) => course.id));
+  assert.equal(ids.size, RESOURCES.length + ACADEMY_COURSES.length);
+  const fieldIds = new Set([...FIELDS.map((field) => field.id), "all"]);
+  for (const course of ACADEMY_COURSES) {
+    assert.match(course.url, /^https:\/\/www\.alberoacademy\.com\/(programs|resources\/(tracks|tutorials))\/[a-z-]+$/);
+    assert.ok(course.fields.every((field) => fieldIds.has(field)), course.id);
+    assert.match(course.cost, course.kind === "program" ? /^₹[\d,]+ self-paced, ₹[\d,]+ mentor-led$/ : /^Free$/);
+  }
+  assert.equal(filterResources(ACADEMY_PROGRAMS, { type: "course" }).length, 8);
+  assert.equal(filterResources(ACADEMY_COURSES, { type: "practice" }).length, 0);
+  assert.deepEqual(filterResources(ACADEMY_PROGRAMS, { query: "kubernetes" }).map((course) => course.id), ["academy-devops-cloud"]);
+  // Paid programs must not reach the "Free resources for these skills" list.
+  assert.ok(!RESOURCES.some((resource) => resource.provider === "Albero Academy"));
 });
 
 test("synthetic JD lists the role skills", () => {

@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { domainCards } from "../../data/domains.js";
 import { FIELDS, getField, getRole, getRolesForField } from "./career-data.js";
 import { RESOURCES, RESOURCE_TYPES } from "./resources-data.js";
+import { ACADEMY_COURSES } from "./academy-data.js";
 import { buildRoadmap, filterResources, matchRoleSkills, recommendResources, roleActionLinks } from "./services/explorer-match.js";
 import "./explorer.css";
 
@@ -256,12 +257,67 @@ export function RoadmapPage() {
   return <Navigate to="/domains" replace />;
 }
 
+/** Featured Albero Academy courses. The programs are paid, so each one shows its fee. */
+function AcademySection({ courses }) {
+  const programs = courses.filter((course) => course.kind === "program");
+  const lessons = [
+    { id: "track", title: "Free learning tracks", note: "Full paths with exercises, quizzes and a capstone." },
+    { id: "tutorial", title: "Free tutorials", note: "Short step-by-step lessons on one topic." },
+  ].map((group) => ({ ...group, items: courses.filter((course) => course.kind === group.id) })).filter((group) => group.items.length);
+
+  return (
+    <section className="exp-academy crop" aria-labelledby="exp-academy-title">
+      <header className="exp-academy-head">
+        <h2 id="exp-academy-title">Albero Academy</h2>
+        <p>Courses from our own academy. {programs.length > 0 && "The career programs are paid; fees were last checked in December 2026, so confirm them on the program page."}</p>
+      </header>
+      {programs.length > 0 && (
+        <div className="exp-academy-programs">
+          {programs.map((course) => (
+            <article key={course.id} className="exp-resource">
+              <div className="exp-resource-top">
+                <h3>{course.name}</h3>
+                <span>{course.length}, {course.level.toLowerCase()}</span>
+              </div>
+              <p>{course.description}</p>
+              <p className="exp-academy-cost">{course.cost}</p>
+              <ul className="exp-tags" aria-label="Skills covered">
+                {course.skills.slice(0, 5).map((skill) => <li key={skill}>{skill}</li>)}
+              </ul>
+              <ExternalResourceLink resource={course}>View program</ExternalResourceLink>
+            </article>
+          ))}
+        </div>
+      )}
+      {lessons.length > 0 && (
+        <div className="exp-academy-lessons">
+          {lessons.map((group) => (
+            <div key={group.id}>
+              <h3>{group.title}</h3>
+              <p className="exp-muted">{group.note}</p>
+              <ul>
+                {group.items.map((course) => (
+                  <li key={course.id}>
+                    <a href={course.url} target="_blank" rel="noopener noreferrer" aria-label={`${course.description}, opens Albero Academy in a new tab`}>{course.name}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ResourcesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const field = getField(searchParams.get("field") || "") ? searchParams.get("field") : "all";
   const type = RESOURCE_TYPES.some((item) => item.id === searchParams.get("type")) ? searchParams.get("type") : "all";
   const query = searchParams.get("q") || "";
   const results = useMemo(() => filterResources(RESOURCES, { field, type, query }), [field, type, query]);
+  const academy = useMemo(() => filterResources(ACADEMY_COURSES, { field, type, query }), [field, type, query]);
+  const total = results.length + academy.length;
   const groups = RESOURCE_TYPES.map((item) => ({ ...item, items: results.filter((resource) => resource.type === item.id) })).filter((group) => group.items.length);
 
   const update = (changes) => {
@@ -279,7 +335,7 @@ export function ResourcesPage() {
       <div className="wrap exp-wrap">
         <header className="exp-header">
           <h1>Free places to learn, practise and prepare.</h1>
-          <p>Official sites only: courses, coding and aptitude practice, interview prep and exam information picked for Indian students. Most are free; some charge for certificates.</p>
+          <p>Official sites only: courses, coding and aptitude practice, interview prep and exam information picked for Indian students. Most are free; some charge for certificates, and Albero Academy career programs are paid.</p>
         </header>
 
         <section className="exp-filters" aria-label="Filter resources">
@@ -305,12 +361,14 @@ export function ResourcesPage() {
             ))}
           </div>
           <p className="exp-muted" role="status" aria-live="polite">
-            {results.length} {results.length === 1 ? "resource" : "resources"}
+            {total} {total === 1 ? "resource" : "resources"}
             {hasFilters && <>{" "}<button type="button" className="exp-link-button" onClick={() => setSearchParams({}, { replace: true })}>Clear filters</button></>}
           </p>
         </section>
 
-        {groups.length ? groups.map((group) => (
+        {academy.length > 0 && <AcademySection courses={academy} />}
+
+        {groups.map((group) => (
           <section key={group.id} className="exp-resource-group" aria-labelledby={`exp-group-${group.id}`}>
             <h2 id={`exp-group-${group.id}`}>{group.label}</h2>
             <div className="exp-resource-grid">
@@ -332,7 +390,9 @@ export function ResourcesPage() {
               ))}
             </div>
           </section>
-        )) : (
+        ))}
+
+        {total === 0 && (
           <div className="exp-panel exp-empty">
             <p>No resources match these filters. Try a broader search or <button type="button" className="exp-link-button" onClick={() => setSearchParams({}, { replace: true })}>clear the filters</button>.</p>
           </div>
