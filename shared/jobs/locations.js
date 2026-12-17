@@ -159,10 +159,14 @@ export function normalizeLocation(raw) {
 // Regions that include India. Used only for remote eligibility: an on-site "Singapore, Asia" role is not in India.
 const INDIA_REGIONS = /\b(apac|asia[\s-]?pacific|south asia|asia)\b/i;
 
-/** True when a remote listing is open to candidates in India (or anywhere). */
-function remoteOpenToIndia(countries, rawLocation) {
-  if (!countries.length) return true;
-  return countries.includes("India") || INDIA_REGIONS.test(rawLocation || "");
+// Words in a remote listing's location that don't name a place.
+const PLACELESS_WORDS = /\b(remote|work(ing)?[-\s]from[-\s](home|anywhere)|wfh|anywhere|in the world|worldwide|global|globally|distributed|telecommute|home[-\s]based|flexible|fully|only|hybrid|location|multiple locations|full[-\s]time|or|and)\b/gi;
+
+/** True when a remote listing is open to candidates in India (or anywhere). A place we don't recognise ("Remote - California") is not. */
+export function remoteOpenToIndia(countries, rawLocation) {
+  const text = String(rawLocation || "");
+  if (countries.includes("India") || INDIA_REGIONS.test(text)) return true;
+  return !countries.length && !/\p{L}/u.test(text.replace(PLACELESS_WORDS, " "));
 }
 
 /**
@@ -181,7 +185,7 @@ export function compareLocation(job, preferredIds = []) {
   if (isRemote) {
     if (prefs.includes("remote:worldwide")) return { status: "remote", value: 1, detail: "Remote role, and you accept remote work worldwide." };
     if (prefs.includes("remote:india") && remoteOpenToIndia(countries, job.location)) return { status: "remote", value: 1, detail: "Remote role open to candidates in India." };
-    if (prefs.includes("remote:india")) return { status: "mismatch", value: 0.2, detail: `Remote, but limited to ${countries.join(", ")}.` };
+    if (prefs.includes("remote:india")) return { status: "mismatch", value: 0.2, detail: `Remote, but limited to ${countries.join(", ") || String(job.location).trim()}.` };
   }
 
   const wantedCities = new Set();

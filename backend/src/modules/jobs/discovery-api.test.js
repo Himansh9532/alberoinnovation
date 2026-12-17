@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { aggregateListings, dedupeListings } from "./aggregator.js";
-import { careerPagesConnector, parseCareerBoards } from "./connectors/career-pages.js";
+import { careerPagesConnector, parseCareerBoards, resolveCareerBoards } from "./connectors/career-pages.js";
 import { UNAVAILABLE_SOURCES } from "./connectors/catalog.js";
 import { ConnectorError, createCache, fetchJson } from "./connectors/http.js";
 import { normalizeJoobleJobs } from "./connectors/jooble.js";
@@ -105,6 +105,38 @@ test("career boards config rejects bad entries and filters openings by title rel
   assert.deepEqual(jobs.map((job) => job.title), ["BI Analyst"]);
   assert.equal(jobs[0].company, "Acme");
   assert.equal(jobs[0].description, "Power BI");
+});
+
+test("built-in employer boards are used when none are configured, and [] turns them off", () => {
+  assert.ok(resolveCareerBoards({}).length >= 15);
+  assert.ok(resolveCareerBoards({ JOB_CAREER_BOARDS: "" }).every((board) => board.indiaOnly));
+  assert.deepEqual(resolveCareerBoards({ JOB_CAREER_BOARDS: "[]" }), []);
+  assert.deepEqual(resolveCareerBoards({ JOB_CAREER_BOARDS: '[{"ats":"lever","board":"acme","company":"Acme"}]' }), [{ ats: "lever", board: "acme", company: "Acme" }]);
+  assert.equal(careerPagesConnector.isConfigured({}), true, "career pages work without any configuration");
+  assert.equal(careerPagesConnector.isConfigured({ JOB_CAREER_BOARDS: "[]" }), false);
+});
+
+test("default boards keep India and remote openings, and slow boards don't block the rest", async () => {
+  careerPagesConnector.resetCache();
+  const fetchImpl = async (url) => {
+    if (String(url).includes("/boards/groww/")) {
+      return jsonResponse({ jobs: [
+        { id: 1, title: "Data Analyst", absolute_url: "https://boards.greenhouse.io/groww/jobs/1", location: { name: "Bengaluru, Karnataka, India" } },
+        { id: 2, title: "Data Analyst", absolute_url: "https://boards.greenhouse.io/groww/jobs/2", location: { name: "Dublin, Ireland" } },
+        { id: 3, title: "Data Analyst", absolute_url: "https://boards.greenhouse.io/groww/jobs/3", location: { name: "Remote" } },
+        { id: 4, title: "Data Analyst", absolute_url: "https://boards.greenhouse.io/groww/jobs/4", location: { name: "Remote - California" } },
+        { id: 5, title: "Data Analyst", absolute_url: "https://boards.greenhouse.io/groww/jobs/5", location: { name: "Remote - USA" } },
+      ] });
+    }
+    return new Promise(() => {}); // every other default board hangs
+  };
+  const started = Date.now();
+  const { jobs } = await careerPagesConnector.search({ titles: ["Data Analyst"], locations: [] }, { env: {}, fetchImpl, budgetMs: 150 });
+  assert.ok(Date.now() - started < 1000, "returns at the deadline with the boards that finished");
+  assert.deepEqual(jobs.map((job) => job.location).sort(), ["Bengaluru, Karnataka, India", "Remote"]);
+  careerPagesConnector.resetCache();
+  await assert.rejects(careerPagesConnector.search({ titles: ["Data Analyst"], locations: [] }, { env: {}, fetchImpl: () => new Promise(() => {}), budgetMs: 50 }), (error) => error.code === "TIMEOUT");
+  careerPagesConnector.resetCache();
 });
 
 test("HTTP helper maps rate limits and failures; cache backs off and serves stale data", async () => {

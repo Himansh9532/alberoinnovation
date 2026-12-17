@@ -75,6 +75,20 @@ test("location comparison prefers listed cities and respects remote limits", () 
   assert.equal(compareLocation({ location: "Pune" }, []).status, "unknown");
 });
 
+test("remote roles limited to a place we don't recognise are not called open to India", () => {
+  for (const location of ["Remote - California", "Remote - Mexico", "US-Remote, Chicago, Atlanta", "Remote - USA"]) {
+    assert.equal(compareLocation({ title: "Data Analyst", location, workMode: "remote" }, ["remote:india"]).status, "mismatch", location);
+  }
+  for (const location of ["", "Remote", "Fully remote", "Worldwide", "Work from anywhere in the world", "Remote, APAC", "Remote - India", "Remote, Canada; Remote, India"]) {
+    assert.equal(compareLocation({ title: "Data Analyst", location, workMode: "remote" }, ["remote:india"]).status, "remote", location);
+  }
+});
+
+test("a title reduced to one generic word does not match every title containing it", () => {
+  assert.ok(titleSimilarity("Executive Assistant", "Accounts Executive") < 0.5);
+  assert.ok(titleSimilarity("Backend Developer, Payments", "Backend Developer") >= 0.9);
+});
+
 test("unrecognised places: a mismatch for city preferences, undecided only for 'anywhere in India'", () => {
   // Found in a live run: foreign offices used to score as "unknown" (neutral) instead of outside the preferences.
   assert.equal(compareLocation({ location: "San Francisco, California / New York, New York", workMode: "hybrid" }, ["city:Bengaluru", "remote:india"]).status, "mismatch");

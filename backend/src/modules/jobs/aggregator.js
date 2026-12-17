@@ -91,7 +91,8 @@ export async function aggregateListings(query, { enabled = () => true, env = pro
     }
     const startedAt = Date.now();
     try {
-      const search = connector.search(query, { env, fetchImpl, refresh });
+      // Connectors that can return partial results get a slightly shorter budget of their own.
+      const search = connector.search(query, { env, fetchImpl, refresh, budgetMs: Math.max(1000, budgetMs - 3000) });
       search.catch(() => {}); // a late failure after the budget must not become an unhandled rejection
       const { jobs } = await withinBudget(search, budgetMs);
       recordStatus(connector.id, { lastAttemptAt: startedAt, lastSuccessAt: Date.now(), lastCount: jobs.length, lastError: "", lastErrorCode: "" }, persistStatus);

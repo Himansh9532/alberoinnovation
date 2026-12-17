@@ -29,7 +29,7 @@ Parameters:
   JobCareerBoards:
     Type: String
     Default: ""
-    Description: 'Job Discovery career-page sources, JSON array such as [{"ats":"greenhouse","board":"examplecorp","company":"Example Corp"}]. Supported ats values are greenhouse, lever and ashby. Leave empty to disable.'
+    Description: 'Job Discovery career-page sources, JSON array such as [{"ats":"greenhouse","board":"examplecorp","company":"Example Corp"}]. Supported ats values are greenhouse, lever and ashby. Leave empty for the built-in employer list; set to [] to disable.'
   JobMatchWeights:
     Type: String
     Default: ""

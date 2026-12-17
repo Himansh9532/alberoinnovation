@@ -111,7 +111,9 @@ export function titleSimilarity(a, b) {
   const right = normalizeTitle(b);
   if (!left || !right) return 0;
   if (left === right) return 1;
-  if (containsPhrase(left, right) || containsPhrase(right, left)) return 0.92;
+  // A lone generic word doesn't count: "Executive Assistant" normalises to "executive", which is not an "Accounts Executive".
+  const contains = (text, phrase) => !GENERIC.has(phrase) && containsPhrase(text, phrase);
+  if (contains(left, right) || contains(right, left)) return 0.92;
   const familyA = familyOf(left);
   const familyB = familyOf(right);
   let score = 0;
