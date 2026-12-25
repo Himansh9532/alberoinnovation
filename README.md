@@ -173,5 +173,6 @@ npm run preview
 
 - [Architecture](./docs/ARCHITECTURE.md)
 - [API reference](./docs/API.md)
+- [Deploy to a VPS (Nginx + PM2)](./docs/DEPLOY-VPS.md)
 - [Contributing](./docs/CONTRIBUTING.md)
 - [Codebase audit](./docs/REFACTORING-AUDIT.md)

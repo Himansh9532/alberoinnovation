@@ -13,3 +13,5 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 *firebase-adminsdk*.json
+# VPS release folder served by Nginx
+/live/

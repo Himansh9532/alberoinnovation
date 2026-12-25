@@ -61,6 +61,13 @@ const server = createServer(async (incoming, outgoing) => {
 });
 
 const port = Number(process.env.PORT || 3001);
-server.listen(port, "0.0.0.0", () => {
-  console.log(`API server listening on port ${port}`);
+// Behind Nginx, set HOST=127.0.0.1 so clients cannot bypass the proxy and forge X-Forwarded-For.
+const host = process.env.HOST || "0.0.0.0";
+server.listen(port, host, () => {
+  console.log(`API server listening on ${host}:${port}`);
 });
+
+// PM2 sends SIGINT on restart: finish in-flight requests (payments, AI calls) before exiting.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => server.close(() => process.exit(0)));
+}
