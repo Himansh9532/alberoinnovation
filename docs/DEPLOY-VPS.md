@@ -28,6 +28,7 @@ nvm leaves the system Node alone, so the other apps on the server are unaffected
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
 nvm install 22
+nvm alias default system    # new logins keep the system Node for the other apps
 nvm use 22
 node -v
 pm2 -v
