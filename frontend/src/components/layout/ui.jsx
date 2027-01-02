@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { FileCheck2, FileUp, X } from "lucide-react";
 import { WorkspaceContext } from "./workspace-context.js";
 import { preloadResumeIntelligence } from "../../features/resume/preload.js";
 import {
@@ -8,9 +8,8 @@ import {
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH_KEY,
   clampSidebarWidth,
+  findNavContext,
 } from "../../features/marketing/services/workspace-nav.js";
-
-const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function readStoredWidth() {
   try {
@@ -21,22 +20,9 @@ function readStoredWidth() {
 }
 
 export function AppShell({ sidebar, children }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(readStoredWidth);
   const [isResizing, setIsResizing] = useState(false);
   const resizeStart = useRef(null);
-  const toggleRef = useRef(null);
-  const sidebarRef = useRef(null);
-  const location = useLocation();
-
-  const closeDrawer = useCallback((returnFocus = true) => {
-    setDrawerOpen(false);
-    if (returnFocus) toggleRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     if (isResizing) return;
@@ -46,33 +32,6 @@ export function AppShell({ sidebar, children }) {
       // Storage can be unavailable (private mode); the width is simply not remembered.
     }
   }, [sidebarWidth, isResizing]);
-
-  // Mobile drawer: focus the first link, trap Tab inside, close on Escape.
-  useEffect(() => {
-    if (!drawerOpen) return undefined;
-    const panel = sidebarRef.current;
-    panel?.querySelector(FOCUSABLE)?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeDrawer();
-        return;
-      }
-      if (event.key !== "Tab" || !panel) return;
-      const focusable = [toggleRef.current, ...panel.querySelectorAll(FOCUSABLE)].filter(Boolean);
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, closeDrawer]);
 
   useEffect(() => {
     if (!isResizing) return undefined;
@@ -120,22 +79,10 @@ export function AppShell({ sidebar, children }) {
   return (
     <WorkspaceContext.Provider value>
       <div
-        className={`app-shell${isResizing ? " is-resizing" : ""}${drawerOpen ? " drawer-open" : ""}`}
+        className={`app-shell${isResizing ? " is-resizing" : ""}`}
         style={{ "--sidebar-width": `${sidebarWidth}px` }}
       >
-        <button
-          ref={toggleRef}
-          className="app-drawer-toggle"
-          type="button"
-          aria-label={drawerOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={drawerOpen}
-          aria-controls="app-sidebar"
-          onClick={() => (drawerOpen ? closeDrawer(false) : setDrawerOpen(true))}
-        >
-          {drawerOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-        </button>
-        {drawerOpen && <div className="ws-backdrop" aria-hidden="true" onClick={() => closeDrawer()} />}
-        <aside id="app-sidebar" ref={sidebarRef} className={`app-sidebar${drawerOpen ? " is-open" : ""}`}>
+        <aside id="app-sidebar" className="app-sidebar">
           {sidebar}
           <div
             className="ws-resize"
@@ -157,44 +104,43 @@ export function AppShell({ sidebar, children }) {
 }
 
 /**
- * Workspace navigation. `groups` = [{ label, items: [{ label, to, icon }] }].
- * Group names are labels (not headings) so each page's own <h1> stays its first heading.
+ * Workspace sections, and the one saved resume every tool uses. Becomes a bottom bar on phones.
+ * `sections` = [{ label, icon, items: [{ label, to }] }]; a section opens its first page.
  */
-export function Sidebar({ groups, footer, onNavigate }) {
+export function Sidebar({ sections, resume }) {
+  const { pathname } = useLocation();
+  const [active] = findNavContext(sections, pathname, { "/": ["Home", "Dashboard"] });
   return (
     <div className="ws-sidebar">
-      <NavLink className="ws-brand" to="/dashboard" onClick={onNavigate}>
+      <Link className="ws-brand" to="/dashboard">
         <img src="/brand/albero-mark.svg" alt="" width={34} height={28} />
         <span>Albero Recruitment AI</span>
-      </NavLink>
-      <nav className="ws-nav" aria-label="Workspace navigation">
-        {groups.map(({ label, items }) => {
-          const labelId = `ws-group-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      </Link>
+      <nav className="ws-nav" aria-label="Workspace sections">
+        {sections.map(({ label, items, icon: Icon }) => {
+          const preload = items[0].to.startsWith("/resume/") ? preloadResumeIntelligence : undefined;
           return (
-            <div className="ws-group" key={label} role="group" aria-labelledby={labelId}>
-              <p className="ws-group-label" id={labelId}>{label}</p>
-              {items.map(({ label: itemLabel, to, icon: Icon }) => {
-                const preload = to.startsWith("/resume/") ? preloadResumeIntelligence : undefined;
-                return (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={to === "/" || to === "/dashboard" || to === "/research"}
-                    className={({ isActive }) => `ws-link${isActive ? " active" : ""}`}
-                    onClick={onNavigate}
-                    onPointerEnter={preload}
-                    onFocus={preload}
-                  >
-                    {Icon && <Icon size={17} aria-hidden="true" />}
-                    <span>{itemLabel}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
+            <Link
+              key={label}
+              to={items[0].to}
+              className={`ws-link${label === active ? " active" : ""}`}
+              aria-current={label === active ? "true" : undefined}
+              onPointerEnter={preload}
+              onFocus={preload}
+            >
+              <Icon size={19} aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
           );
         })}
       </nav>
-      {footer && <p className="ws-note">{footer}</p>}
+      <Link className={`ws-resume${resume?.text ? " is-saved" : ""}`} to="/resume/dashboard" onPointerEnter={preloadResumeIntelligence}>
+        {resume?.text ? <FileCheck2 size={18} aria-hidden="true" /> : <FileUp size={18} aria-hidden="true" />}
+        <span>
+          <strong>{resume?.text ? resume.meta.fileName || "Your resume" : "Add your resume"}</strong>
+          <small>{resume?.text ? "In use across every tool" : "Upload once, use it everywhere"}</small>
+        </span>
+      </Link>
     </div>
   );
 }

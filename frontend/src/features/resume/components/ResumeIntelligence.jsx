@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NavLink, Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useResumeStore } from "../hooks/useResumeStore.js";
 import { JobSearch } from "./JobSearch.jsx";
 import { ResumeBuilder } from "./ResumeBuilder.jsx";
@@ -20,28 +20,18 @@ const ROUTE_ALIASES = {
   "job-match": "job-match",
 };
 
-const TABS = [
-  ["dashboard", "Resume Hub"],
-  ["builder", "Builder"],
-  ["match-tailor", "Tailor to a Job"],
-  ["job-match", "Find Jobs"],
-];
-
 function ResumeWorkspace({ user, section }) {
   const store = useResumeStore(user);
   const { setNotice } = store;
   useEffect(() => setNotice(""), [section, setNotice]);
   return (
     <main className="rs-page" id="resume-workspace">
-      <nav className="rs-tabs" aria-label="Resume tools">
-        {TABS.map(([slug, label]) => <NavLink key={slug} to={`/resume/${slug}`} className={({ isActive }) => `rs-tab${isActive ? " is-active" : ""}`}>{label}</NavLink>)}
-      </nav>
       {store.notice && <Message tone="success">{store.notice}</Message>}
       {store.syncError && <Message tone="warning">{store.syncError}</Message>}
       <ResumeErrorBoundary resetKey={section} onReset={store.resetWorkspace}>
-        {section === "dashboard" && <ResumeHub store={store} />}
+        {section === "dashboard" && <ResumeHub store={store} user={user} />}
         {section === "builder" && <ResumeBuilder store={store} />}
-        {section === "match-tailor" && <TailorWorkspace store={store} />}
+        {section === "match-tailor" && <TailorWorkspace store={store} user={user} />}
         {section === "job-match" && <JobSearch store={store} />}
       </ResumeErrorBoundary>
     </main>

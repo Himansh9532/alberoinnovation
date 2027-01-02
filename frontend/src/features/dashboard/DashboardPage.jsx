@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookMarked, ClipboardCheck, Compass, TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api-client.js";
+import { RoleMatches } from "../explorer/RoleMatches.jsx";
+import { useSavedResume } from "../resume/hooks/useResumeStore.js";
 import { RESEARCH_LIBRARY_KEY } from "../research/research-utils.js";
 import {
   ASSESSMENT_RESULTS_KEY,
@@ -9,6 +11,7 @@ import {
   INTERVIEW_RESULTS_KEY,
   RESUME_PROFILE_KEY,
   RESUME_TEXT_KEY,
+  buildJourney,
   countLibraryItems,
   describeUsage,
   findWeakArea,
@@ -89,25 +92,20 @@ function usePlanUsage(user) {
   return state;
 }
 
-function useAtsReadiness(resumeText) {
-  const [readiness, setReadiness] = useState({ status: resumeText ? "loading" : "none", score: null });
+/** Readiness score and closest roles. Loaded after first paint because the ATS engine is a large module. */
+function useResumeInsight(resumeText) {
+  const [insight, setInsight] = useState({ readiness: null, matches: [] });
   useEffect(() => {
-    if (!resumeText.trim()) {
-      setReadiness({ status: "none", score: null });
-      return undefined;
-    }
     let cancelled = false;
-    setReadiness({ status: "loading", score: null });
-    // Loaded lazily so the dashboard paints before the ATS engine is parsed and run.
+    setInsight({ readiness: null, matches: [] });
+    if (!resumeText.trim()) return undefined;
     const timer = window.setTimeout(() => {
-      import("../../../../shared/ats/ats-engine.js")
-        .then(({ analyzeAts }) => {
-          if (cancelled) return;
-          const result = analyzeAts({ resumeText });
-          setReadiness({ status: "ready", score: result.score, verdict: result.verdict });
+      Promise.all([import("../../../../shared/ats/ats-engine.js"), import("../resume/services/career-match.js")])
+        .then(([{ analyzeAts }, { rankRoles }]) => {
+          if (!cancelled) setInsight({ readiness: analyzeAts({ resumeText }).score, matches: rankRoles(resumeText, 3) });
         })
         .catch(() => {
-          if (!cancelled) setReadiness({ status: "error", score: null });
+          // The dashboard works without the score and suggestions.
         });
     }, 0);
     return () => {
@@ -115,17 +113,7 @@ function useAtsReadiness(resumeText) {
       window.clearTimeout(timer);
     };
   }, [resumeText]);
-  return readiness;
-}
-
-function StatusCard({ title, to, linkLabel, children }) {
-  return (
-    <section className="dash-card dash-status" aria-labelledby={`dash-status-${title.replace(/\W+/g, "-").toLowerCase()}`}>
-      <h2 id={`dash-status-${title.replace(/\W+/g, "-").toLowerCase()}`}>{title}</h2>
-      <div className="dash-status-body">{children}</div>
-      {to && <Link to={to} className="dash-text-link">{linkLabel}</Link>}
-    </section>
-  );
+  return insight;
 }
 
 export default function DashboardPage({ user }) {
@@ -136,39 +124,60 @@ export default function DashboardPage({ user }) {
   }, [user.id, user.email]);
 
   const plan = usePlanUsage(user);
-  const readiness = useAtsReadiness(data.resumeText);
+  const resumeText = useSavedResume(user).text || data.resumeText;
+  const hasResume = Boolean(resumeText.trim());
+  const { readiness, matches } = useResumeInsight(resumeText);
 
   const summary = useMemo(() => summarizePractice(data.interviews, data.assessments), [data]);
   const recent = useMemo(() => recentActivity(data.interviews, data.assessments, 5), [data]);
   const weakArea = useMemo(() => findWeakArea(data.assessments), [data]);
-  const resumeWords = data.resumeText.trim() ? data.resumeText.trim().split(/\s+/).length : 0;
   const action = nextBestAction({
-    hasResume: resumeWords > 0,
+    hasResume,
     hasAtsCheck: Boolean(data.atsLastCheck),
     interviewCount: summary.interviewCount,
     assessmentCount: summary.assessmentCount,
     weakArea,
   });
+  const journey = buildJourney({ hasResume, readiness, atsLastCheck: data.atsLastCheck, practice: summary, actionId: action.id });
   const firstName = (typeof user.name === "string" && user.name.trim().split(/\s+/)[0]) || "there";
   const totalCompleted = summary.interviewCount + summary.assessmentCount;
+  const glance = [
+    summary.interviewCount > 0 && { label: "Interview average", value: `${summary.interviewAverage}%`, to: "/interview" },
+    summary.assessmentCount > 0 && { label: "Assessment average", value: `${summary.assessmentAverage}%`, to: "/assessment" },
+    data.libraryCount > 0 && { label: "Saved papers", value: data.libraryCount, to: "/research" },
+    plan.status === "ready" && { label: "Plan", value: `${plan.usage.plan}${plan.usage.expiresAt ? ` until ${formatDate(plan.usage.expiresAt)}` : ""}`, to: "/pricing" },
+    ...(plan.status === "ready" ? plan.usage.rows.map((row) => ({ label: `${row.label} left this month`, value: row.limit === 0 ? "Not included" : row.remaining })) : []),
+  ].filter(Boolean);
 
   return (
     <main className="page-shell dash-page">
       <div className="wrap dash-wrap">
         <header className="dash-welcome">
-          <div className="dash-welcome-copy">
-            <h1>Welcome back, {firstName}.</h1>
-            <p>Here is where your resume, practice and plans stand today, and the one thing worth doing next.</p>
-          </div>
+          <h1>Welcome back, {firstName}.</h1>
+          {matches.length > 0 && <p>Your resume reads closest to <Link to={`/domains?${new URLSearchParams({ field: matches[0].role.field, role: matches[0].role.id })}`}>{matches[0].role.title}</Link>.</p>}
         </header>
 
-        <section className="dash-card dash-next crop" aria-labelledby="dash-next-title">
-          <h2 id="dash-next-title">{action.title}</h2>
-          <p>{action.description}</p>
-          <div className="dash-next-actions">
-            <Link to={action.to} className="primary-button dash-button">{action.cta}</Link>
-            {action.secondary && <Link to={action.secondary.to} className="secondary-button dash-button">{action.secondary.label}</Link>}
+        <section className="dash-next crop" aria-labelledby="dash-next-title">
+          <div className="dash-next-main">
+            <div>
+              <h2 id="dash-next-title">{action.title}</h2>
+              <p>{action.description}</p>
+            </div>
+            <div className="dash-next-actions">
+              <Link to={action.to} className="primary-button dash-button">{action.cta}</Link>
+              {action.secondary && <Link to={action.secondary.to} className="secondary-button dash-button">{action.secondary.label}</Link>}
+            </div>
           </div>
+          <ol className="dash-journey" aria-label="Your path to applying">
+            {journey.map((step) => (
+              <li key={step.id} className={`${step.done ? "is-done" : ""}${step.current ? " is-current" : ""}`}>
+                <Link to={step.to} aria-current={step.current ? "step" : undefined}>
+                  <strong>{step.done && <Check size={15} aria-hidden="true" />}{step.label}{step.done && <span className="visually-hidden"> (done)</span>}</strong>
+                  <small>{step.detail}</small>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {data.unreadable.length > 0 && (
@@ -181,87 +190,20 @@ export default function DashboardPage({ user }) {
           </div>
         )}
 
-        <div className="dash-status-grid">
-          <StatusCard title="Resume" to={resumeWords ? "/ats-checker" : "/resume/dashboard"} linkLabel={resumeWords ? "Check against a job" : "Add your resume"}>
-            {resumeWords ? (
-              <>
-                <p className="dash-figure"><strong>{resumeWords.toLocaleString("en-IN")}</strong> words saved</p>
-                <p className="dash-detail">
-                  ATS readiness:{" "}
-                  {readiness.status === "ready" ? <strong>{readiness.score}/100</strong> : readiness.status === "loading" ? "calculating…" : "not available"}
-                </p>
-                {data.atsLastCheck && (
-                  <p className="dash-detail">
-                    Last job check{data.atsLastCheck.jobTitle ? ` (${data.atsLastCheck.jobTitle})` : ""}: {data.atsLastCheck.score !== null ? `${data.atsLastCheck.score}/100` : "done"}
-                    {data.atsLastCheck.checkedAt ? ` on ${formatDate(data.atsLastCheck.checkedAt)}` : ""}
-                  </p>
-                )}
-                <p className="dash-note">Readiness is a general format and content estimate, not a match to any job.</p>
-              </>
-            ) : (
-              <p className="dash-detail">No resume saved yet. Upload a PDF/DOCX or build one in the Resume Builder.</p>
-            )}
-          </StatusCard>
-
-          <StatusCard title="Practice" to="/interview" linkLabel="Go to AI Interview">
-            <dl className="dash-stats">
-              <div><dt>Interviews</dt><dd>{summary.interviewCount}</dd></div>
-              <div><dt>Interview avg.</dt><dd>{summary.interviewAverage === null ? "None yet" : `${summary.interviewAverage}%`}</dd></div>
-              <div><dt>Assessments</dt><dd>{summary.assessmentCount}</dd></div>
-              <div><dt>Assessment avg.</dt><dd>{summary.assessmentAverage === null ? "None yet" : `${summary.assessmentAverage}%`}</dd></div>
-            </dl>
-            <p className="dash-detail">{summary.lastDate ? `Last practice: ${formatDate(summary.lastDate)}` : "No practice sessions yet."}</p>
-          </StatusCard>
-
-          <StatusCard title="Plan & credits" to="/pricing" linkLabel={plan.status === "demo" ? "See plans" : "Plans & billing"}>
-            {plan.status === "demo" && (
-              <>
-                <p className="dash-figure"><strong>Demo account</strong></p>
-                <p className="dash-detail">AI features need a full account. Resume tools, the ATS checker and Career Explorer work here without one.</p>
-              </>
-            )}
-            {plan.status === "loading" && <p className="dash-detail" role="status">Loading your plan…</p>}
-            {plan.status === "error" && <p className="dash-detail">{plan.message}</p>}
-            {plan.status === "ready" && (
-              <>
-                <p className="dash-figure"><strong>{plan.usage.plan}</strong> plan{plan.usage.expiresAt ? ` until ${formatDate(plan.usage.expiresAt)}` : ""}</p>
-                <ul className="dash-usage">
-                  {plan.usage.rows.map((row) => (
-                    <li key={row.label}>
-                      <span>{row.label}</span>
-                      <strong>{row.limit === 0 ? "Not included" : `${row.used} of ${row.limit} used`}</strong>
-                    </li>
-                  ))}
-                </ul>
-                <p className="dash-note">Credits reset on the 1st of every month.</p>
-              </>
-            )}
-          </StatusCard>
-
-          <StatusCard title="Research library" to="/research" linkLabel="Open Research Papers">
-            {data.libraryCount === null ? (
-              <p className="dash-detail">Your saved papers on this device could not be read.</p>
-            ) : (
-              <>
-                <p className="dash-figure"><strong>{data.libraryCount}</strong> {data.libraryCount === 1 ? "paper" : "papers"} saved</p>
-                <p className="dash-detail">{data.libraryCount ? "Saved in this browser." : "Save papers while you search and they will appear here."}</p>
-              </>
-            )}
-          </StatusCard>
-        </div>
+        <RoleMatches id="dash-roles-title" matches={matches} title="Roles that fit your resume" action={<Link to="/domains" className="dash-text-link">Explore all careers</Link>} />
 
         <div className="dash-lower">
-          <section className="dash-card dash-activity" aria-labelledby="dash-activity-title">
+          <section className="dash-card" aria-labelledby="dash-activity-title">
             <div className="dash-section-head">
-              <h2 id="dash-activity-title">Recent activity</h2>
-              {totalCompleted > 0 && <span className="dash-muted">Showing {recent.length} of {totalCompleted} completed</span>}
+              <h2 id="dash-activity-title">Recent practice</h2>
+              {totalCompleted > recent.length && <span className="dash-muted">Latest {recent.length} of {totalCompleted}</span>}
             </div>
             {recent.length ? (
               <ul className="dash-activity-list">
                 {recent.map((item) => (
                   <li key={item.id}>
                     <Link to={item.to} className="dash-activity-item">
-                      <span className={`dash-activity-type dash-type-${item.kind}`}>{item.typeLabel}</span>
+                      <span className="dash-activity-type">{item.typeLabel}</span>
                       <span className="dash-activity-copy">
                         <strong>{item.title}</strong>
                         <small>{item.date ? formatDate(item.date) : "Date unavailable"}</small>
@@ -272,31 +214,21 @@ export default function DashboardPage({ user }) {
                 ))}
               </ul>
             ) : (
-              <p className="dash-empty">Finish a mock interview or a skill assessment and your results will be listed here.</p>
+              <p className="dash-empty">Finish a <Link to="/interview">mock interview</Link> or a <Link to="/assessment">skill assessment</Link> and your results will be listed here.</p>
             )}
-            <div className="dash-view-all">
-              <Link to="/interview" className="dash-text-link">All interviews</Link>
-              <Link to="/assessment" className="dash-text-link">All assessments</Link>
-            </div>
           </section>
 
-          <section className="dash-card dash-shortcuts" aria-labelledby="dash-shortcuts-title">
-            <h2 id="dash-shortcuts-title">Plan your career</h2>
-            <Link to="/domains" className="dash-shortcut">
-              <Compass size={18} aria-hidden="true" />
-              <span><strong>Career Explorer</strong><small>Pick a role, compare it with your resume, get a roadmap.</small></span>
-             
-            </Link>
-            <Link to="/assessment" className="dash-shortcut">
-              <ClipboardCheck size={18} aria-hidden="true" />
-              <span><strong>Skill Assessment</strong><small>Find the topics you need to revise.</small></span>
-             
-            </Link>
-            <Link to="/resources" className="dash-shortcut">
-              <BookMarked size={18} aria-hidden="true" />
-              <span><strong>Learning Resources</strong><small>Free courses, practice and aptitude prep.</small></span>
-             
-            </Link>
+          <section className="dash-card" aria-labelledby="dash-glance-title">
+            <div className="dash-section-head"><h2 id="dash-glance-title">At a glance</h2></div>
+            {glance.length > 0 && (
+              <dl className="dash-stats">
+                {glance.map(({ label, value, to }) => <div key={label}><dt>{to ? <Link to={to}>{label}</Link> : label}</dt><dd>{value}</dd></div>)}
+              </dl>
+            )}
+            {plan.status === "demo" && <p className="dash-detail">You're on a demo account. AI interviews, assessments and matched jobs need an account signed in with Google or Microsoft. <Link to="/pricing">See plans</Link></p>}
+            {plan.status === "loading" && <p className="dash-detail" role="status">Loading your plan…</p>}
+            {plan.status === "error" && <p className="dash-detail">{plan.message}</p>}
+            {plan.status === "ready" && <p className="dash-muted">Credits reset on the 1st of every month.</p>}
           </section>
         </div>
       </div>

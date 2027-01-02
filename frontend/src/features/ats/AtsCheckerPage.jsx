@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, ClipboardCopy, FileText, LoaderCircle, Printer, XCircle } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Check, CheckCircle2, ClipboardCopy, Printer, Target, XCircle } from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { analyzeAts } from "../../../../shared/ats/ats-engine.js";
+import { recordAtsCheck } from "./services/ats-history.js";
 import { SAMPLE_JOB_DESCRIPTION, SAMPLE_RESUME } from "./services/ats-samples.js";
 import ScoreRule from "../../components/shared/ScoreRule.jsx";
+import { ResumeInUse, usePageResume } from "../resume/components/ResumeInUse.jsx";
+import { useResumeStore } from "../resume/hooks/useResumeStore.js";
 import "./ats-checker.css";
 
-const RESUME_STORAGE_KEY = "skillai-resume-text";
-const ATS_LAST_CHECK_KEY = "skillai-ats-last-check";
 const MAX_JD_LENGTH = 15000;
 const MAX_RESUME_LENGTH = 30000;
 
@@ -21,42 +22,6 @@ const CHECK_GROUPS = [
   ["content", "Content quality"],
   ["india", "Clean-up (common in Indian resumes)"],
 ];
-
-const userKey = (base, user) => `${base}:${encodeURIComponent(String(user?.id ?? "anonymous"))}`;
-
-/** The Resume Hub stores raw text per user; older builds used one JSON-encoded global key. */
-function readSavedResume(user) {
-  for (const key of [userKey(RESUME_STORAGE_KEY, user), RESUME_STORAGE_KEY]) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      try {
-        const value = JSON.parse(raw);
-        if (typeof value === "string") return value;
-        if (value && typeof value.text === "string") return value.text;
-      } catch {
-        return raw;
-      }
-    } catch {
-      return "";
-    }
-  }
-  return "";
-}
-
-/** Lets the dashboard's "next best action" know a check was run. */
-function recordAtsCheck(user, result, jobTitle) {
-  if (!user) return;
-  try {
-    window.localStorage.setItem(userKey(ATS_LAST_CHECK_KEY, user), JSON.stringify({
-      score: result.score,
-      jobTitle: result.job?.title || jobTitle || "",
-      checkedAt: new Date().toISOString(),
-    }));
-  } catch {
-    // Storage full or blocked — the report still shows.
-  }
-}
 
 /** Applications start ranking well from here, so the report marks it on the scale. */
 const TARGET_SCORE = 75;
@@ -111,68 +76,63 @@ function KeywordList({ items, emptyText }) {
 
 export default function AtsCheckerPage({ user = null }) {
   const [searchParams] = useSearchParams();
-  const [resumeText, setResumeText] = useState("");
-  const [resumeMeta, setResumeMeta] = useState({});
-  const [fileName, setFileName] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const store = useResumeStore(user);
+  // Checking a resume never uploads it, so a first resume added here stays on this device.
+  const page = usePageResume(store, { signedIn: Boolean(user), saveFirst: store.keepResumeOnDevice });
+  const resumeText = page.resume?.text || "";
+  const [jobDescription, setJobDescription] = useState(() => String(location.state?.jobDescription || "").slice(0, MAX_JD_LENGTH));
   const [jobTitle, setJobTitle] = useState(() => searchParams.get("role") || "");
   const [inputMode, setInputMode] = useState("upload");
-  const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [keywordTab, setKeywordTab] = useState("hard");
   const resultRef = useRef(null);
-  const fileInputRef = useRef(null);
-  const savedResume = useMemo(() => (user ? readSavedResume(user) : ""), [user]);
 
   useEffect(() => {
     if (result) resultRef.current?.focus();
   }, [result]);
 
-  const handleFile = async (file) => {
-    if (!file) return;
-    setError("");
-    setExtracting(true);
-    setResult(null);
-    try {
-      const { extractResumeFile } = await import("../resume/services/resume-extract.js");
-      const { text, meta } = await extractResumeFile(file);
-      setResumeText(text);
-      setResumeMeta(meta || {});
-      setFileName(file.name);
-    } catch (extractError) {
-      setResumeText("");
-      setFileName("");
-      setError(extractError?.message || "That file could not be read. Upload a PDF, DOCX or TXT resume.");
-    } finally {
-      setExtracting(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
+  // Comes from the sample button, which must never become anyone's saved resume.
+  const [isSample, setIsSample] = useState(false);
 
   const runCheck = (event) => {
     event?.preventDefault();
     const text = resumeText.trim();
     if (text.replace(/\s/g, "").length < 150) {
-      // Keep a specific file-reading error if there is one.
-      setError((current) => current || "Add your resume first: upload a file or paste at least a few lines of resume text.");
+      setError("Add your resume first: upload a file or paste at least a few lines of resume text.");
       return;
     }
     setError("");
     try {
-      const report = analyzeAts({ resumeText: text, jobDescription, jobTitle, meta: inputMode === "paste" ? { kind: "text" } : resumeMeta });
+      const report = analyzeAts({ resumeText: text, jobDescription, jobTitle, meta: page.resume.meta });
       setResult(report);
+      if (isSample) return;
+      // Pasted text becomes the saved resume too, if there isn't one yet.
+      if (page.isOneOff && !store.resumeText) page.use(page.resume.text, page.resume.meta);
       recordAtsCheck(user, report, jobTitle);
     } catch {
       setError("Something went wrong while analysing this resume. Try pasting the text instead.");
     }
   };
 
+  // A job carried over from the home page or a listing is checked straight away when a resume is saved.
+  const carried = useRef(Boolean(location.state?.jobDescription));
+  useEffect(() => {
+    if (!carried.current || !resumeText) return;
+    carried.current = false;
+    runCheck();
+    // Runs once, when the carried job and the saved resume are both here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeText]);
+
+  const prepareForJob = () => navigate("/resume/match-tailor", jobDescription.trim() ? { state: { tailorJob: { title: jobTitle.trim() || result?.job?.title || "", description: jobDescription, pasted: true } } } : undefined);
+
   const loadSample = () => {
     setInputMode("paste");
-    setResumeText(SAMPLE_RESUME);
-    setResumeMeta({ kind: "text" });
-    setFileName("");
+    setIsSample(true);
+    page.use(SAMPLE_RESUME, { kind: "text", fileName: "Sample resume" }, { remember: false });
     setJobDescription(SAMPLE_JOB_DESCRIPTION);
     setJobTitle("");
     setResult(null);
@@ -195,9 +155,9 @@ export default function AtsCheckerPage({ user = null }) {
   const missingHard = result?.keywords.hard.filter((item) => item.status !== "matched") || [];
 
   return (
-    <main className="page-shell ats-page proof">
+    <main className={`page-shell ats-page proof${user ? " ats-page--app" : ""}`}>
       <section className="wrap ats-hero" aria-labelledby="ats-title">
-        <h1 id="ats-title">See your resume the way an ATS and a recruiter will.</h1>
+        <h1 id="ats-title">{user ? "Check your resume against a job" : "See your resume the way an ATS and a recruiter will."}</h1>
         <p>Get a free match score, missing keywords, eligibility checks and a prioritised fix list.</p>
       </section>
 
@@ -211,30 +171,17 @@ export default function AtsCheckerPage({ user = null }) {
             </div>
           </div>
           {inputMode === "upload" ? (
-            <div
-              className="ats-dropzone"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                void handleFile(event.dataTransfer.files?.[0]);
-              }}
-            >
-              <p><strong>{fileName || "Drop your resume here"}</strong><br /><span className="ats-muted">{fileName ? `${resumeText.split(/\s+/).filter(Boolean).length} words extracted${resumeMeta.pages ? `, ${resumeMeta.pages} page${resumeMeta.pages > 1 ? "s" : ""}` : ""}` : "PDF, DOCX or TXT, up to 8 MB"}</span></p>
-              <label className="secondary-button ats-file-button">
-                {extracting ? <LoaderCircle size={16} className="ats-spin" aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
-                {extracting ? "Reading file…" : fileName ? "Choose another file" : "Choose file"}
-                <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={(event) => void handleFile(event.target.files?.[0])} disabled={extracting} />
-              </label>
-              {savedResume && !fileName && (
-                <button type="button" className="text-link" onClick={() => { setResumeText(savedResume); setResumeMeta({ kind: "text" }); setFileName("Saved resume from your workspace"); }}>
-                  Use my saved resume
-                </button>
-              )}
-            </div>
+            <ResumeInUse
+              page={isSample ? { ...page, makeMain: null } : page}
+              savedNote="Used across every tool."
+              oneOffNote={user && store.resumeText ? "For this check only. Your saved resume hasn't changed." : "Ready to check."}
+              uploadNote="Read in your browser, not uploaded."
+              onChange={() => { setIsSample(false); setResult(null); setError(""); }}
+            />
           ) : (
             <label className="ats-field">
               <span className="visually-hidden">Resume text</span>
-              <textarea value={resumeText} maxLength={MAX_RESUME_LENGTH} rows={14} onChange={(event) => { setResumeText(event.target.value); setResumeMeta({ kind: "text" }); }} placeholder="Paste the full text of your resume, including headings like Education, Projects and Skills." />
+              <textarea value={page.draft} maxLength={MAX_RESUME_LENGTH} rows={14} onChange={(event) => { setIsSample(false); page.use(event.target.value, { kind: "text" }, { remember: false }); }} placeholder="Paste the full text of your resume, including headings like Education, Projects and Skills." />
             </label>
           )}
         </section>
@@ -254,13 +201,13 @@ export default function AtsCheckerPage({ user = null }) {
         </section>
 
         <div className="ats-actions">
-          <button type="submit" className="primary-button" disabled={extracting}>Check my resume</button>
+          <button type="submit" className="primary-button">Check my resume</button>
           <button type="button" className="text-link" onClick={loadSample}>Try a sample resume and job</button>
           {error && <p className="ats-error" role="alert">{error}</p>}
         </div>
       </form>
 
-      <p className="wrap ats-privacy"><span>Everything runs in your browser, so your resume is not uploaded. The score estimates how applicant tracking systems and recruiter keyword searches would rank this resume for this job. Vendors do not publish their exact algorithms, so treat it as guidance. Never add a skill you cannot back up in an interview.</span></p>
+      <p className="wrap ats-privacy"><span>Everything runs in your browser, so your resume is not uploaded.{user && !store.resumeText ? " The first resume you check is remembered in this browser, so your other tools can use it." : ""} The score estimates how applicant tracking systems and recruiter keyword searches would rank this resume for this job. Vendors do not publish their exact algorithms, so treat it as guidance. Never add a skill you cannot back up in an interview.</span></p>
 
       {result && (
         <section className="wrap ats-results" aria-labelledby="ats-results-title" tabIndex={-1} ref={resultRef}>
@@ -275,7 +222,7 @@ export default function AtsCheckerPage({ user = null }) {
               <div className="ats-summary-actions">
                 <button type="button" className="secondary-button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print / save report</button>
                 {user
-                  ? <Link className="secondary-button" to="/resume/match-tailor">Tailor my resume</Link>
+                  ? <button type="button" className="primary-button" onClick={prepareForJob}><Target size={16} aria-hidden="true" /> {result.hasJobDescription ? "Prepare for this job" : "Prepare for a job"}</button>
                   : <Link className="secondary-button" to="/register" state={{ from: "/resume/builder" }}>Build a better resume free</Link>}
               </div>
             </div>
@@ -455,7 +402,7 @@ export default function AtsCheckerPage({ user = null }) {
 
           {!user && (
             <aside className="ats-card ats-cta">
-              <div><strong>Fix it faster with a free account.</strong><p>Save your resume, rebuild it in an ATS-friendly template, tailor it to each job, and practise the interview.</p></div>
+              <div><strong>Save this resume once, use it in every tool.</strong><p>With a free account you can tailor it to each job, rebuild it in an ATS-friendly template and practise the interview.</p></div>
               <Link className="primary-button" to="/register">Create free account</Link>
             </aside>
           )}

@@ -5,7 +5,7 @@ const privacySections = [
     title: "Information we handle",
     paragraphs: [
       "Account details: when you create an account we handle your name and email address. Sign-in is provided by Google Firebase Authentication (email and password, or a sign-in provider such as Google). We keep a basic account profile with your name, email, sign-in method, number of sign-ins and last sign-in time.",
-      "Resume text: if you save a resume while signed in with a full account, its text is stored with your account so you can open it on another device. You can remove the saved copy from the Resume Hub at any time.",
+      "Resume text: if you save a resume while signed in with a full account, its text is stored with your account so you can open it on another device. You can remove the saved copy from the My Resume page at any time.",
       "Plans and payments: if you buy a plan we keep your plan, its expiry date, monthly usage counts and order details. Payments are processed by Razorpay; we do not receive or store your card or UPI credentials.",
       "Contact form: if you send a message we store your name, email address, selected topic, message and submission time so our team can reply.",
     ],
@@ -13,7 +13,7 @@ const privacySections = [
   {
     title: "What stays in your browser",
     paragraphs: [
-      "The ATS Resume Checker runs entirely in your browser; the resume and job description you paste into it are not sent to our servers or to an AI provider. Drafts, preferences, assessment results, your research library and saved searches are kept in your browser's local storage on this device.",
+      "The ATS Resume Checker runs entirely in your browser; the resume and job description you paste into it are not sent to our servers or to an AI provider. If you are signed in and have no saved resume yet, the first one you check is also kept in this browser so your other tools can use it. Drafts, tailored resume versions, preferences, assessment results, your research library and saved searches are kept in your browser's local storage on this device.",
     ],
   },
   {
@@ -32,7 +32,7 @@ const privacySections = [
   {
     title: "Service providers and sharing",
     paragraphs: [
-      "We use third-party services for hosting, sign-in and database storage (Google Firebase), payments (Razorpay), email delivery, AI features, and job listings (Find Jobs sends your search location to a job-listing provider). Information is shared with a provider only when needed for the function you use, or where disclosure is required by law.",
+      "We use third-party services for hosting, sign-in and database storage (Google Firebase), payments (Razorpay), email delivery, AI features, and job listings (job search sends your search location to a job-listing provider). Information is shared with a provider only when needed for the function you use, or where disclosure is required by law.",
     ],
   },
   {
@@ -45,7 +45,7 @@ const privacySections = [
   {
     title: "Retention and your choices",
     paragraphs: [
-      "Information is kept for as long as needed to provide the service and meet applicable obligations. You can delete your saved resume from the Resume Hub and clear browser data yourself. To ask about accessing, correcting or deleting your account information, contact us; we may need to verify your request and retain some records (such as payment records) where required.",
+      "Information is kept for as long as needed to provide the service and meet applicable obligations. You can delete your saved resume from the My Resume page and clear browser data yourself. To ask about accessing, correcting or deleting your account information, contact us; we may need to verify your request and retain some records (such as payment records) where required.",
     ],
   },
   {

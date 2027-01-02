@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeExtractionMeta, parseSavedResumes, profileForSavedVersion, readStoredJson, storageKeys, writeStored } from "./resume-store.js";
+import { normalizeExtractionMeta, parseSavedResumes, profileForSavedVersion, readResume, readStoredJson, saveResumeVersion, storageKeys, writeResume, writeStored } from "./resume-store.js";
 
 function memoryStorage({ failWrites = false } = {}) {
   const data = new Map();
@@ -39,4 +39,17 @@ test("saved versions never carry the photo data URL", () => {
 test("old extraction metadata is converted for the ATS engine", () => {
   assert.deepEqual(normalizeExtractionMeta({ pageCount: 2, requiresOcr: false }), { kind: "pdf", pages: 2, multiColumn: false, hasTables: false, hasImages: false, requiresOcr: false, warning: "" });
   assert.equal(normalizeExtractionMeta(null).kind, "text");
+});
+
+test("a tailored version is added or replaced without touching the current resume", () => {
+  const data = new Map();
+  const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: (key) => data.delete(key) };
+  const keys = storageKeys("u1");
+  writeResume(storage, keys, "Main resume", { kind: "pdf", fileName: "asha.pdf" });
+  saveResumeVersion(storage, keys, { id: "1", name: "Data Analyst, Acme", resumeText: "First draft", profile: { name: "Asha" } });
+  saveResumeVersion(storage, keys, { id: "2", name: "Data Analyst, Acme", resumeText: "Second draft", profile: { name: "Asha" } });
+  const versions = parseSavedResumes(JSON.parse(data.get(keys.savedResumes)));
+  assert.deepEqual(versions.map((item) => item.resumeText), ["Second draft"]);
+  assert.equal(readResume(storage, keys).text, "Main resume");
+  assert.equal(readResume(storage, keys).meta.fileName, "asha.pdf");
 });

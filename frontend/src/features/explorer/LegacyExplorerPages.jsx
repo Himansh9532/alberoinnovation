@@ -6,35 +6,11 @@ import { FIELDS, getField, getRole, getRolesForField } from "./career-data.js";
 import { RESOURCES, RESOURCE_TYPES } from "./resources-data.js";
 import { ACADEMY_COURSES } from "./academy-data.js";
 import AcademyLessons from "../courses/AcademyLessons.jsx";
+import { RoleMatches } from "./RoleMatches.jsx";
+import { useSavedResume } from "../resume/hooks/useResumeStore.js";
+import { rankRoles } from "../resume/services/career-match.js";
 import { buildRoadmap, filterResources, matchRoleSkills, recommendResources, roleActionLinks } from "./services/explorer-match.js";
 import "./explorer.css";
-
-const RESUME_TEXT_KEY = "skillai-resume-text";
-const RESUME_PROFILE_KEY = "skillai-resume-profile";
-
-function readStoredUser() {
-  try {
-    const session = JSON.parse(window.localStorage.getItem("skillai-auth") || "null");
-    return session && typeof session === "object" ? session : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The signed-in user's saved resume text (same keys the Resume Hub writes). */
-function readResumeText(user) {
-  const account = user || readStoredUser();
-  if (!account?.id && account?.id !== 0) return "";
-  const scope = encodeURIComponent(account.id);
-  try {
-    const text = window.localStorage.getItem(`${RESUME_TEXT_KEY}:${scope}`);
-    if (text && text.trim()) return text;
-    const profile = JSON.parse(window.localStorage.getItem(`${RESUME_PROFILE_KEY}:${scope}`) || "null");
-    return typeof profile?.resumeText === "string" ? profile.resumeText : "";
-  } catch {
-    return "";
-  }
-}
 
 const fieldIcon = (fieldId) => domainCards.find((card) => card.id === fieldId)?.icon || BriefcaseBusiness;
 
@@ -146,7 +122,7 @@ function RoleDetail({ role, resumeText }) {
           ) : (
             <p className="exp-muted">No certification is usually expected; projects, internships and interviews matter more.</p>
           )}
-          <p className="exp-note">Pay ranges vary widely by city, company and college, so we don't quote numbers. Compare current listings in Find Jobs.</p>
+          <p className="exp-note">Pay ranges vary widely by city, company and college, so we don't quote numbers. Compare current listings in Jobs.</p>
         </section>
       </div>
 
@@ -195,7 +171,8 @@ export function DomainsPage({ user }) {
   const fieldId = role?.field || (getField(searchParams.get("field") || "") ? searchParams.get("field") : "");
   const field = getField(fieldId);
   const roles = field ? getRolesForField(field.id) : [];
-  const resumeText = useMemo(() => readResumeText(user), [user]);
+  const { text: resumeText } = useSavedResume(user);
+  const matches = useMemo(() => rankRoles(resumeText, 3), [resumeText]);
   const rolesHeadingRef = useRef(null);
 
   const chooseField = (id) => {
@@ -209,11 +186,13 @@ export function DomainsPage({ user }) {
       <div className="wrap exp-wrap">
         <header className="exp-header">
           <h1>Find a role that fits, and the path to get there.</h1>
-          <p>Pick a field, then an entry-level role. We compare the role's skills with your saved resume and lay out what to learn, what to build and how to apply.</p>
+          <p>{matches.length ? "Start from the roles closest to your resume, or pick any field. Each role shows what to learn, what to build and how to apply." : "Pick a field, then an entry-level role. We compare the role's skills with your saved resume and lay out what to learn, what to build and how to apply."}</p>
         </header>
 
+        {!role && <RoleMatches id="exp-matches-title" matches={matches} />}
+
         <section aria-labelledby="exp-fields-title">
-          <h2 id="exp-fields-title" className="exp-step">1. Choose a field</h2>
+          <h2 id="exp-fields-title" className="exp-step">{matches.length ? "Or choose a field" : "Choose a field"}</h2>
           <div className="exp-field-grid">
             {FIELDS.map((item) => {
               const Icon = fieldIcon(item.id);
@@ -232,7 +211,7 @@ export function DomainsPage({ user }) {
 
         {field && (
           <section aria-labelledby="exp-roles-title">
-            <h2 id="exp-roles-title" className="exp-step" ref={rolesHeadingRef} tabIndex={-1}>2. Choose a role in {field.name}</h2>
+            <h2 id="exp-roles-title" className="exp-step" ref={rolesHeadingRef} tabIndex={-1}>Choose a role in {field.name}</h2>
             <div className="exp-role-grid-list">
               {roles.map((item) => {
                 const selected = item.id === role?.id;

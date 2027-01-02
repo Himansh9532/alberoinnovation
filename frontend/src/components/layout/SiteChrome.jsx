@@ -1,29 +1,17 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import {
-  BookOpen,
-  Bookmark,
   BriefcaseBusiness,
   ChevronDown,
-  ClipboardCheck,
   Compass,
   CreditCard,
   Facebook,
   FileText,
   Instagram,
   LayoutDashboard,
-  Library,
   LifeBuoy,
   LogOut,
   Menu,
   MessagesSquare,
-  NotebookPen,
-  PenLine,
-  PlugZap,
-  Radar,
-  ScanSearch,
-  Send,
-  SlidersHorizontal,
-  Target,
   X,
 } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -50,53 +38,53 @@ export const navItems = [
   { label: "Contact", to: "/contact" },
 ];
 
-/** Signed-in workspace sidebar groups. */
-export const workspaceNavigation = [
-  { label: "Home", items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }] },
-  { label: "Resume", items: [
-    { label: "ATS Checker", to: "/ats-checker", icon: ScanSearch },
-    { label: "Resume Hub", to: "/resume/dashboard", icon: FileText },
-    { label: "Resume Builder", to: "/resume/builder", icon: PenLine },
-    { label: "Tailor to a Job", to: "/resume/match-tailor", icon: Target },
-    { label: "Find Jobs", to: "/resume/job-match", icon: BriefcaseBusiness },
+/**
+ * Signed-in navigation: five sections. The sidebar (bottom bar on phones) shows the sections, and the
+ * top bar shows the pages of the open one. Listings that need a full account are left out for demo users.
+ */
+export const getWorkspaceSections = (hasFullAccount) => [
+  { label: "Home", icon: LayoutDashboard, items: [{ label: "Dashboard", to: "/dashboard" }] },
+  { label: "Resume", icon: FileText, items: [
+    { label: "My Resume", to: "/resume/dashboard" },
+    { label: "ATS Check", to: "/ats-checker" },
+    { label: "Prepare for a Job", to: "/resume/match-tailor" },
+    { label: "Builder", to: "/resume/builder" },
   ] },
-  { label: "Jobs", items: [
-    { label: "Job Discovery", to: "/jobs", icon: Radar },
-    { label: "Saved Jobs", to: "/jobs/saved", icon: Bookmark },
-    { label: "Applied Jobs", to: "/jobs/applied", icon: Send },
-    { label: "Job Preferences", to: "/jobs/profile", icon: SlidersHorizontal },
-    { label: "Connected Platforms", to: "/jobs/sources", icon: PlugZap },
+  { label: "Jobs", icon: BriefcaseBusiness, items: [
+    ...(hasFullAccount ? [
+      { label: "Matched for You", to: "/jobs" },
+      { label: "Saved", to: "/jobs/saved" },
+      { label: "Applied", to: "/jobs/applied" },
+    ] : []),
+    { label: "Search", to: "/resume/job-match" },
+    ...(hasFullAccount ? [
+      { label: "Preferences", to: "/jobs/profile" },
+      { label: "Sources", to: "/jobs/sources" },
+    ] : []),
   ] },
-  { label: "Practice", items: [
-    { label: "AI Interview", to: "/interview", icon: MessagesSquare },
-    { label: "Skill Assessment", to: "/assessment", icon: ClipboardCheck },
+  { label: "Practice", icon: MessagesSquare, items: [
+    { label: "AI Interview", to: "/interview" },
+    { label: "Skill Assessment", to: "/assessment" },
   ] },
-  { label: "Career", items: [
-    { label: "Career Explorer", to: "/domains", icon: Compass },
-    { label: "Learning Resources", to: "/resources", icon: BookOpen },
-  ] },
-  { label: "Research", items: [
-    { label: "Research Papers", to: "/research", icon: Library },
-    { label: "Research Planner", to: "/research/maker", icon: NotebookPen },
-  ] },
-  { label: "Account", items: [
-    { label: "Plans & Billing", to: "/pricing", icon: CreditCard },
-    { label: "Help & Contact", to: "/contact", icon: LifeBuoy },
+  { label: "Explore", icon: Compass, items: [
+    { label: "Careers", to: "/domains" },
+    { label: "Learning Resources", to: "/resources" },
+    { label: "Research Papers", to: "/research" },
+    { label: "Research Planner", to: "/research/maker" },
   ] },
 ];
 
 const EXTRA_TITLES = {
   "/": ["Home", "Dashboard"],
-  "/interview/start": ["Practice", "AI Interview"],
-  "/assessment/start": ["Practice", "Skill Assessment"],
-  "/resume": ["Resume", "Resume Hub"],
-  "/courses": ["Career", "Albero Academy Courses"],
+  "/pricing": ["", "Plans & billing"],
+  "/contact": ["", "Help & contact"],
+  "/courses": ["", "Albero Academy Courses"],
   "/privacy": ["", "Privacy Policy"],
   "/terms": ["", "Terms of Service"],
 };
 
-/** Returns [groupLabel, pageLabel] for the signed-in top bar. */
-export const getWorkspaceContext = (pathname) => findNavContext(workspaceNavigation, pathname, EXTRA_TITLES);
+/** Returns [sectionLabel, pageLabel] for a signed-in path. */
+export const getWorkspaceContext = (sections, pathname) => findNavContext(sections, pathname, EXTRA_TITLES);
 
 const isActivePath = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
 
@@ -284,22 +272,37 @@ function UserMenu({ user, onLogout }) {
   );
 }
 
-function WorkspaceTopBar({ user, onLogout }) {
+function WorkspaceTopBar({ user, sections, onLogout }) {
   const { pathname } = useLocation();
-  const [group, title] = getWorkspaceContext(pathname);
+  const [group, title] = getWorkspaceContext(sections, pathname);
+  const pages = sections.find((section) => section.label === group)?.items || [];
+  const tabsRef = useRef(null);
+  // On a phone the open page's tab may sit outside the scrolled row.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const current = row?.querySelector('[aria-current="page"]');
+    if (current) row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <header className="site-header sc-topbar">
-      <div className="sc-topbar-context">
-        {group && <span className="sc-topbar-group">{group}</span>}
-        <span className="sc-topbar-title">{title}</span>
-      </div>
+      <Link to="/dashboard" className="sc-brand sc-topbar-brand" aria-label="Albero Recruitment AI dashboard">
+        <img src="/brand/albero-mark.svg" alt="" width={38} height={32} />
+        <span>Albero</span>
+      </Link>
+      {pages.length > 1 ? (
+        <nav className="sc-tabs" aria-label={`${group} pages`} ref={tabsRef}>
+          {pages.map((page) => (
+            <Link key={page.to} to={page.to} className={`sc-tab${page.label === title ? " active" : ""}`} aria-current={page.label === title ? "page" : undefined}>{page.label}</Link>
+          ))}
+        </nav>
+      ) : <span className="sc-topbar-title">{title}</span>}
       <UserMenu user={user} onLogout={onLogout} />
     </header>
   );
 }
 
-export function Navbar({ user, onLogout }) {
-  return user ? <WorkspaceTopBar user={user} onLogout={onLogout} /> : <PublicHeader />;
+export function Navbar({ user, sections, onLogout }) {
+  return user ? <WorkspaceTopBar user={user} sections={sections} onLogout={onLogout} /> : <PublicHeader />;
 }
 
 export function Footer() {

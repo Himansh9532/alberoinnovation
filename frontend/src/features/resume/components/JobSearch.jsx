@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ExternalLink, MapPin, Search, Target } from "lucide-react";
 import { analyzeAts } from "../../../../../shared/ats/ats-engine.js";
 import { validateResumeText } from "../../../../../shared/resume-validation.js";
+import { rankRoles } from "../services/career-match.js";
 import { friendlyApiError } from "../services/ai-client.js";
 import { searchIndiaJobs } from "../services/job-feeds.js";
 import { formatPostedDate, formatSalary, INDIAN_CITIES, isFresherFriendly, matchesCity, skillsInCommon } from "../services/job-filters.js";
@@ -19,9 +20,12 @@ export function JobSearch({ store }) {
       return [];
     }
   }, [resumeText, extraction]);
-  const [what, setWhat] = useState(() => target.targetRole || "");
+  const [searchParams] = useSearchParams();
+  const roles = useMemo(() => rankRoles(resumeText, 4).map(({ role }) => role.title), [resumeText]);
+  const [typed, setWhat] = useState(() => searchParams.get("q")?.slice(0, 100) || target.targetRole || null);
+  const what = typed ?? roles[0] ?? "";
   const [city, setCity] = useState("");
-  const [fresherOnly, setFresherOnly] = useState(true);
+  const [fresherOnly, setFresherOnly] = useState(target.level === "fresher" || target.level === "0-2");
   const [state, setState] = useState({ loading: false, error: null, jobs: [], page: 0, hasMore: false, total: 0, searched: false });
 
   const run = async (page = 1) => {
@@ -52,8 +56,8 @@ export function JobSearch({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <h1>Find Jobs</h1>
-          <p>Live listings in India for your target role, with a fresher filter. Tailor your resume to any listing in one click.</p>
+          <h1>Search jobs</h1>
+          <p>Live listings in India. Open any of them in Prepare for a Job to see your match, tailor your resume and rehearse the interview.</p>
         </div>
       </header>
 
@@ -77,7 +81,13 @@ export function JobSearch({ store }) {
           </label>
           <button type="submit" className="primary-button" disabled={!cloudEnabled || state.loading}><Search size={16} aria-hidden="true" />{state.loading && state.page <= 1 ? "Searching…" : "Search jobs"}</button>
         </form>
-        {cloudEnabled && <Message tone="info">New: <Link to="/jobs">AI Job Discovery</Link> reads your resume, searches several sources for related designations and scores every listing against your profile.</Message>}
+        {roles.length > 0 && (
+          <div className="rs-actions" role="group" aria-label="Roles close to your resume">
+            <span className="rs-muted">Close to your resume:</span>
+            {roles.map((title) => <button key={title} type="button" className="rs-link-button" aria-pressed={what === title} onClick={() => setWhat(title)}>{title}</button>)}
+          </div>
+        )}
+        {cloudEnabled && <p className="rs-muted">Want listings picked for you? <Link to="/jobs">Jobs matched for you</Link> scores several sources against your profile.</p>}
         {!cloudEnabled && <Message tone="info">Live job search needs an account signed in with Google or Microsoft. Your demo account can still tailor a resume to any job description you paste.</Message>}
         {resumeSkills.length > 0 && <p className="rs-muted">Listings show which of your {resumeSkills.length} resume skills they mention.</p>}
         <ApiError error={state.error} />
@@ -101,7 +111,7 @@ export function JobSearch({ store }) {
                 <p className="rs-job-desc">{job.description ? `${job.description.slice(0, 280)}${job.description.length > 280 ? "…" : ""}` : "No description in the feed. Open the listing for details."}</p>
                 {job.common.length > 0 && <p className="rs-job-common"><strong>Your skills it mentions:</strong> {job.common.join(", ")}</p>}
                 <div className="rs-actions">
-                  <button type="button" className="primary-button" onClick={() => tailor(job)}><Target size={15} aria-hidden="true" />Tailor my resume for this job</button>
+                  <button type="button" className="primary-button" onClick={() => tailor(job)}><Target size={15} aria-hidden="true" />Prepare for this job</button>
                   <a className="secondary-button" href={job.url} target="_blank" rel="noopener noreferrer">View listing <ExternalLink size={14} aria-hidden="true" /><span className="rs-sr">(opens in a new tab)</span></a>
                 </div>
               </li>

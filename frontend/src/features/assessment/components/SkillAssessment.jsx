@@ -5,13 +5,16 @@ import { academicPaths } from "../../../data/academic-paths";
 import { getCurrentUserEmail } from "../../../data/dashboardActivity";
 import UpgradeModal from "../../../components/shared/UpgradeModal.jsx";
 import ConfirmDialog from "../../practice/ConfirmDialog.jsx";
+import { SuggestedRoles, usePracticeStart } from "../../practice/SuggestedRoles.jsx";
+import { savePracticeSetup } from "../../practice/services/practice-setup.js";
+import { useSavedResume } from "../../resume/hooks/useResumeStore.js";
+import { studyPathForRole } from "../../resume/services/career-match.js";
 import AssessmentResultDetails from "./AssessmentResultDetails.jsx";
 import { postPractice } from "../../practice/services/practice-api.js";
 import {
   ASSESSMENT_RESULTS_KEY,
   ASSESSMENT_SESSION_KEY,
   clearSession,
-  getSetupPrefill,
   loadSession,
   saveResult,
   saveSession,
@@ -39,13 +42,15 @@ function Notice({ notice }) {
   );
 }
 
-export default function SkillAssessment() {
+export default function SkillAssessment({ user }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [stage, setStage] = useState("setup");
-  const [branch, setBranch] = useState("");
-  const [course, setCourse] = useState("");
-  const [domain, setDomain] = useState("");
+  const { text: resumeText } = useSavedResume(user);
+  const { matches, start } = usePracticeStart(user, resumeText);
+  // Until the candidate picks something, the path follows the link, the last choice or the resume.
+  const [chosenPath, setChosenPath] = useState(null);
+  const { branch, course, domain } = chosenPath || start;
   const [questions, setQuestions] = useState([]);
   const [token, setToken] = useState("");
   const [answers, setAnswers] = useState([]);
@@ -62,9 +67,7 @@ export default function SkillAssessment() {
   const ownerEmail = getCurrentUserEmail();
 
   const restoreSession = useCallback((session) => {
-    setBranch(session.branch);
-    setCourse(session.course);
-    setDomain(session.domain);
+    setChosenPath({ branch: session.branch, course: session.course, domain: session.domain });
     setQuestions(session.questions);
     setToken(session.token);
     setAnswers(Array.isArray(session.answers) && session.answers.length === session.questions.length ? session.answers : Array(session.questions.length).fill(null));
@@ -75,12 +78,6 @@ export default function SkillAssessment() {
   }, []);
 
   useEffect(() => {
-    const prefill = getSetupPrefill(searchParams, academicPaths);
-    if (prefill) {
-      setBranch(prefill.branch);
-      setCourse(prefill.course);
-      setDomain(prefill.domain);
-    }
     const session = loadSession(safeSessionStorage(), ASSESSMENT_SESSION_KEY, ownerEmail);
     if (!session) return;
     if (searchParams.get("resume") === "1") restoreSession(session);
@@ -110,9 +107,7 @@ export default function SkillAssessment() {
   const updateBranch = (event) => {
     const selectedBranch = event.target.value;
     const path = academicPaths[selectedBranch];
-    setBranch(selectedBranch);
-    setCourse(path?.courses[0] || "");
-    setDomain(path?.domains[0] || "");
+    setChosenPath({ branch: selectedBranch, course: path?.courses[0] || "", domain: path?.domains[0] || "" });
   };
 
   const startAssessment = async (event) => {
@@ -144,6 +139,12 @@ export default function SkillAssessment() {
       setNotice({ message: "The assessment came back incomplete. Please try again." });
       return;
     }
+    try {
+      savePracticeSetup(window.localStorage, ownerEmail, { branch, course, domain });
+    } catch {
+      // Remembering the choice is a convenience only.
+    }
+    setChosenPath({ branch, course, domain });
     setQuestions(generated.questions);
     setToken(generated.assessmentToken);
     setAnswers(Array(generated.questions.length).fill(null));
@@ -260,9 +261,10 @@ export default function SkillAssessment() {
             </div>
           )}
           <section className="practice-card crop">
-            <h1>Choose what you want to assess.</h1>
-            <p className="practice-lead">Pick your study path and the AI will create {QUESTION_COUNT} multiple-choice questions for your field. You'll see your score, a topic-wise breakdown and explanations when you finish.</p>
+            <h1>Set up your assessment</h1>
+            <p className="practice-lead">{QUESTION_COUNT} multiple-choice questions for your field, then your score, a topic-wise breakdown and explanations.</p>
             <form className="practice-form" onSubmit={startAssessment}>
+              <SuggestedRoles matches={matches} selected={{ branch, domain }} onPick={(role) => setChosenPath(studyPathForRole(role, resumeText))} />
               <label className="practice-field">
                 <span>Branch / stream</span>
                 <select value={branch} onChange={updateBranch} required>
@@ -272,20 +274,19 @@ export default function SkillAssessment() {
               </label>
               <label className="practice-field">
                 <span>Course</span>
-                <select value={course} onChange={(event) => setCourse(event.target.value)} disabled={!branch} required>
+                <select value={course} onChange={(event) => setChosenPath({ branch, course: event.target.value, domain })} disabled={!branch} required>
                   <option value="">Choose your course</option>
                   {(path?.courses || []).map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </label>
               <label className="practice-field">
                 <span>Assessment domain</span>
-                <select value={domain} onChange={(event) => setDomain(event.target.value)} disabled={!branch} required>
+                <select value={domain} onChange={(event) => setChosenPath({ branch, course, domain: event.target.value })} disabled={!branch} required>
                   <option value="">Choose your domain</option>
                   {(path?.domains || []).map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </label>
               <ul className="practice-facts">
-                <li>{QUESTION_COUNT} multiple-choice questions</li>
                 <li>About 20 to 25 minutes, no timer</li>
                 <li>Uses 1 practice credit; AI feedback retries are free</li>
               </ul>

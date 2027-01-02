@@ -1,19 +1,36 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Download, Printer, Sparkles } from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Download, Pencil, Printer, Sparkles } from "lucide-react";
 import { analyzeAts } from "../../../../../shared/ats/ats-engine.js";
 import { validateResumeText } from "../../../../../shared/resume-validation.js";
+import { recordAtsCheck } from "../../ats/services/ats-history.js";
 import { EXPERIENCE_LEVELS, TARGET_ROLES } from "../data/roles.js";
 import { getTemplate, RESUME_TEMPLATES } from "../data/templates.js";
 import { friendlyApiError, requestResumeAI } from "../services/ai-client.js";
 import { downloadResumeDocx } from "../services/docx-export.js";
-import { buildModelFromText } from "../services/resume-builder-import.js";
+import { rankRoles } from "../services/career-match.js";
+import { buildInterviewPrep } from "../services/interview-prep.js";
+import { buildModelFromText, parseResumeBuilderText } from "../services/resume-builder-import.js";
+import { saveResumeVersion } from "../services/resume-store.js";
 import { addConfirmedSkills } from "../services/resume-tailor.js";
+import { InterviewPrep } from "./InterviewPrep.jsx";
 import { AiNotice, ApiError, AtsReport, Message, ResumeUpload } from "./ResumeShared.jsx";
 import { ScaledResume } from "./ResumeDocument.jsx";
 import { printResume } from "./printResume.jsx";
 
 const MAX_JD = 12000;
+
+const STEPS = [
+  ["match", "Match"],
+  ["resume", "Tailored resume"],
+  ["interview", "Interview preparation"],
+];
+
+/** "Data Analyst at Acme" → role and company, so both can be used on their own. */
+function splitJobTitle(title = "", company = "") {
+  const [, role, employer] = company ? [] : title.match(/^(.+?)\s+at\s+(.+)$/i) || [];
+  return { targetRole: (role || title).slice(0, 120), company: (company || employer || "").slice(0, 80) };
+}
 
 function readDraft(key) {
   try {
@@ -64,8 +81,8 @@ function Suggestions({ suggestions }) {
   if (!suggestions) return null;
   return (
     <section className="rs-card" aria-labelledby="rs-ideas-title">
-      <span className="rs-guidance">Guidance: rewrite in your own words and keep only what is true</span>
-      <h2 id="rs-ideas-title">Ideas for this application</h2>
+      <h2 id="rs-ideas-title">Write it yourself</h2>
+      <p>Starting points for this application. Use your own words and keep only what is true.</p>
       {suggestions.headline && <><h3>Headline</h3><p className="rs-quote">{suggestions.headline}</p></>}
       <h3>Summary starter</h3>
       <p className="rs-quote">{suggestions.summary}</p>
@@ -79,7 +96,7 @@ function Suggestions({ suggestions }) {
   );
 }
 
-export function TailorWorkspace({ store }) {
+export function TailorWorkspace({ store, user }) {
   const { resumeText, extraction, profile, target, cloudEnabled } = store;
   const location = useLocation();
   const navigate = useNavigate();
@@ -87,6 +104,10 @@ export function TailorWorkspace({ store }) {
   const { updateTarget } = store;
   const [jobDescription, setJobDescription] = useState(() => readDraft(draftKey));
   const [fromListing, setFromListing] = useState(null);
+  const [editingJob, setEditingJob] = useState(() => !readDraft(draftKey).trim());
+  const [saved, setSaved] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const step = STEPS.some(([id]) => id === searchParams.get("step")) ? searchParams.get("step") : "match";
   const [ai, setAi] = useState({ loading: false, error: null, result: null });
   const deferredJd = useDeferredValue(jobDescription);
   const deferredRole = useDeferredValue(target.targetRole);
@@ -94,11 +115,13 @@ export function TailorWorkspace({ store }) {
   useEffect(() => {
     const job = location.state?.tailorJob;
     if (!job) return;
-    const text = [job.title && `${job.title}${job.company ? ` — ${job.company}` : ""}`, job.location, "", job.description].filter((line) => line !== undefined && line !== null).join("\n").trim();
+    const text = job.pasted ? job.description : [job.title && `${job.title}${job.company ? ` — ${job.company}` : ""}`, job.location, "", job.description].filter((line) => line !== undefined && line !== null).join("\n").trim();
     setJobDescription(text.slice(0, MAX_JD));
     writeDraft(draftKey, text.slice(0, MAX_JD));
-    setFromListing(job);
-    if (job.title) updateTarget({ targetRole: job.title.slice(0, 120) });
+    setFromListing(job.pasted ? null : job);
+    setEditingJob(false);
+    setSaved(null);
+    updateTarget(splitJobTitle(job.title, job.company));
     setAi({ loading: false, error: null, result: null });
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, location.pathname, navigate, draftKey, updateTarget]);
@@ -148,9 +171,42 @@ export function TailorWorkspace({ store }) {
       setAi((current) => ({ ...current, error: { message: "This draft doesn't look like a complete resume, so it wasn't saved. Edit it first or try again." } }));
       return;
     }
-    if (!window.confirm("Replace your current resume text with this AI draft? Check every line first: your previous text will be overwritten.")) return;
+    if (!window.confirm("Replace your main resume with this AI draft? Every tool will use it, and your previous text will be overwritten.")) return;
     store.patchProfile({ lastSavedFromBuilder: false });
-    store.saveResumeText(draft, { kind: "text" }, "The tailored draft is now your current resume.");
+    store.saveResumeText(draft, { kind: "text" }, "The tailored draft is now your main resume.");
+  };
+
+  const prep = useMemo(() => buildInterviewPrep(result, target.company.trim()), [result, target.company]);
+  const jobRole = useMemo(() => (hasJd ? rankRoles(`${deferredRole}\n${deferredJd}`, 1)[0]?.role : null), [hasJd, deferredRole, deferredJd]);
+  const jobName = [target.targetRole.trim() || result?.job?.title || "This job", target.company.trim()].filter(Boolean).join(", ");
+
+  // Opening the match for a job counts as checking the resume against it.
+  const showingMatch = hasJd && !editingJob;
+  useEffect(() => {
+    if (showingMatch) recordAtsCheck(user, result);
+  }, [showingMatch, result, user]);
+
+  const goTo = (id) => {
+    setSearchParams(id === "match" ? {} : { step: id });
+    window.scrollTo(0, 0);
+  };
+
+  /** Keeps a copy for this job under Saved versions. The main resume stays as it is. */
+  const saveVersion = (text) => {
+    if (!validateResumeText(text).valid) {
+      setSaved({ tone: "error", text: "This draft doesn't look like a complete resume, so it wasn't saved. Edit it first or try again." });
+      return;
+    }
+    const { profile: parsed, sections } = parseResumeBuilderText(text);
+    const ok = saveResumeVersion(window.localStorage, store.keys, {
+      id: window.crypto?.randomUUID?.() || String(Date.now()),
+      name: jobName,
+      resumeText: text,
+      profile: { ...parsed, builderSections: sections.map(({ key }) => key), template: getTemplate(profile.template).id, templateColor: profile.templateColor },
+    });
+    setSaved(ok
+      ? { tone: "success", text: `Saved as “${jobName.slice(0, 80)}” in this browser. Your main resume hasn't changed.`, link: true }
+      : { tone: "error", text: "This browser's storage is full, so the version wasn't saved. Delete an older version in the Builder and try again." });
   };
 
   const aiDisabledReason = !cloudEnabled ? "" : !resumeValid ? "Add a valid resume first." : jobDescription.trim().length < 40 ? "Paste the job description first." : resumeText.length > MAX_JD ? "Your resume is over 12,000 characters. Shorten it to use AI." : "";
@@ -159,93 +215,138 @@ export function TailorWorkspace({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <h1>Tailor to a Job</h1>
-          <p>Paste a job description to see how your resume matches it: score, missing skills, knock-out checks and what to change. Nothing is changed without your say-so.</p>
+          <h1>Prepare for a Job</h1>
+          <p>Add one job description. You get your match, a resume tailored to it, and what to rehearse for the interview.</p>
         </div>
       </header>
 
-      <section className="rs-card rs-tailor-inputs crop" aria-label="Job details">
-        <label className="rs-field rs-field--full">
-          <span>Job description</span>
-          <textarea
-            rows={9}
-            maxLength={MAX_JD}
-            value={jobDescription}
-            onChange={(event) => { setJobDescription(event.target.value); writeDraft(draftKey, event.target.value); }}
-            placeholder="Paste the full job description: responsibilities, requirements and eligibility (CGPA, batch, degree)…"
-          />
-          <small>{jobDescription.length.toLocaleString("en-IN")} / 12,000 characters. Analysed in your browser as you type.</small>
-        </label>
-        {fromListing && <Message tone="info">Filled from the {fromListing.company ? `${fromListing.company} ` : ""}listing. Job boards shorten descriptions: <a href={fromListing.url} target="_blank" rel="noreferrer">open the listing</a> and paste the full text for an accurate match.</Message>}
-        <div className="rs-grid-2">
-          <label className="rs-field">
-            <span>Target role <small>(optional, we detect it from the JD)</small></span>
-            <input list="rs-role-options" value={target.targetRole} maxLength={120} onChange={(event) => store.updateTarget({ targetRole: event.target.value })} placeholder="e.g. Data Analyst" />
-            <datalist id="rs-role-options">{TARGET_ROLES.map((role) => <option key={role} value={role} />)}</datalist>
+      {hasJd && !editingJob ? (
+        <section className="rs-job-bar" aria-label="The job you are preparing for">
+          <div>
+            <strong>{jobName}</strong>
+            <small>{jobDescription.trim().split(/\s+/).length.toLocaleString("en-IN")} words from the job description{fromListing?.url && <>. Job boards shorten these: <a href={fromListing.url} target="_blank" rel="noopener noreferrer">open the listing</a> and paste the full text for an accurate match</>}</small>
+          </div>
+          <button type="button" className="secondary-button" onClick={() => setEditingJob(true)}><Pencil size={15} aria-hidden="true" />Change job</button>
+        </section>
+      ) : (
+        <section className="rs-card rs-tailor-inputs crop" aria-label="Job details">
+          <label className="rs-field rs-field--full">
+            <span>Job description</span>
+            <textarea
+              rows={9}
+              maxLength={MAX_JD}
+              value={jobDescription}
+              onChange={(event) => { setJobDescription(event.target.value); writeDraft(draftKey, event.target.value); setEditingJob(true); }}
+              placeholder="Paste the full job description: responsibilities, requirements and eligibility (CGPA, batch, degree)…"
+            />
+            <small>{jobDescription.length.toLocaleString("en-IN")} / 12,000 characters. Read in your browser.</small>
           </label>
-          <label className="rs-field">
-            <span>Your experience level</span>
-            <select value={target.level} onChange={(event) => store.updateTarget({ level: event.target.value })}>
-              {EXPERIENCE_LEVELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
-        </div>
-      </section>
+          <div className="rs-grid-3">
+            <label className="rs-field">
+              <span>Role <small>(optional)</small></span>
+              <input list="rs-role-options" value={target.targetRole} maxLength={120} onChange={(event) => store.updateTarget({ targetRole: event.target.value })} placeholder={result?.job?.title || "e.g. Data Analyst"} />
+              <datalist id="rs-role-options">{TARGET_ROLES.map((role) => <option key={role} value={role} />)}</datalist>
+            </label>
+            <label className="rs-field">
+              <span>Company <small>(optional)</small></span>
+              <input value={target.company} maxLength={80} onChange={(event) => store.updateTarget({ company: event.target.value })} placeholder="e.g. Infosys" />
+            </label>
+            <label className="rs-field">
+              <span>Your experience level</span>
+              <select value={target.level} onChange={(event) => store.updateTarget({ level: event.target.value })}>
+                {EXPERIENCE_LEVELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
+          </div>
+          {resumeValid && (
+            <div className="rs-actions">
+              <button type="button" className="primary-button" disabled={!hasJd} onClick={() => { if (!target.targetRole.trim()) updateTarget(splitJobTitle(result.job?.title, target.company)); setEditingJob(false); goTo("match"); }}>Prepare me for this job</button>
+              {!hasJd && <span className="rs-muted">Paste at least a few lines (12+ words). No job yet? <Link to="/resume/job-match">Search for one</Link>.</span>}
+            </div>
+          )}
+        </section>
+      )}
 
       {!resumeValid && (
         <section className="rs-card">
-          <h2>Add your resume to compare</h2>
-          <p>Upload a file, or <Link to="/resume/builder">build your resume</Link> first.</p>
+          <h2>Add your resume once</h2>
+          <p>Every tool will use it after this. You can also <Link to="/resume/builder">build one</Link>.</p>
           <ResumeUpload hasResume={Boolean(resumeText)} onLoaded={(text, meta, fileName) => { store.patchProfile({ lastSavedFromBuilder: false }); store.saveResumeText(text, meta, `${fileName} added.`); }} />
         </section>
       )}
 
-      {resumeValid && !hasJd && <Message tone="info">Paste at least a few lines of the job description (12+ words) to see your match.</Message>}
-
-      {result && hasJd && (
+      {result && hasJd && !editingJob && (
         <>
-          <section className="rs-card" aria-label="Job match">
-            <AtsReport result={result} title="Job match score" />
-          </section>
-          <SkillOptIn result={result} onAdd={addSkills} />
-          <Suggestions suggestions={result.suggestions} />
+          <nav className="rs-steps" aria-label="Preparation steps">
+            {STEPS.map(([id, label], index) => (
+              <button key={id} type="button" className={step === id ? "is-active" : ""} aria-current={step === id ? "step" : undefined} onClick={() => goTo(id)}><span>{index + 1}</span>{label}</button>
+            ))}
+          </nav>
 
-          <section className="rs-card" aria-labelledby="rs-ai-tailor-title">
-            <div className="rs-card-head">
-              <div>
-                <h2 id="rs-ai-tailor-title">Write a tailored draft with AI (optional)</h2>
-                <p>AI reorders and rewrites your existing content for this job. It is told never to add skills or results you didn't write. Your resume and the job description are sent to the AI provider only when you press the button.</p>
-              </div>
-              <button type="button" className="primary-button" onClick={() => void runTailor()} disabled={!cloudEnabled || ai.loading || Boolean(aiDisabledReason)}>
-                <Sparkles size={16} aria-hidden="true" />{ai.loading ? "Writing draft…" : "Create tailored draft"}
-              </button>
-            </div>
-            <AiNotice enabled={cloudEnabled} />
-            {aiDisabledReason && <p className="rs-muted">{aiDisabledReason}</p>}
-            <ApiError error={ai.error} />
-            {ai.result && draftModel && (
-              <div className="rs-tailor-result">
-                <div>
-                  <span className="rs-guidance">AI draft: verify every line before you use it</span>
-                  <h3>What changed</h3>
-                  <ul>{ai.result.changes.map((item, index) => <li key={index}>{item}</li>)}</ul>
-                  {ai.result.reviewNotes.length > 0 && <><h3>Check before applying</h3><ul>{ai.result.reviewNotes.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
-                  <label className="rs-field">
-                    <span>Template for download</span>
-                    <select value={getTemplate(profile.template).id} onChange={(event) => store.updateProfile("template", event.target.value)}>
-                      {RESUME_TEMPLATES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                  </label>
-                  <div className="rs-actions">
-                    <button type="button" className="secondary-button" onClick={() => void downloadResumeDocx(draftModel, documentProps).catch(() => setAi((current) => ({ ...current, error: { message: "The Word file could not be created. Please try again." } })))}><Download size={16} aria-hidden="true" />Word (.docx)</button>
-                    <button type="button" className="secondary-button" onClick={() => printResume(documentProps)}><Printer size={16} aria-hidden="true" />Print / PDF</button>
-                    <button type="button" className="primary-button" onClick={useDraft}>Use as my resume</button>
+          {step === "match" && (
+            <>
+              <section className="rs-card" aria-label="Job match">
+                <AtsReport result={result} title="Job match score" />
+              </section>
+              <div className="rs-actions"><button type="button" className="primary-button" onClick={() => goTo("resume")}>Next: tailor your resume <ArrowRight size={16} aria-hidden="true" /></button></div>
+            </>
+          )}
+
+          {step === "resume" && (
+            <>
+              <SkillOptIn result={result} onAdd={addSkills} />
+
+              <section className="rs-card" aria-labelledby="rs-ai-tailor-title">
+                <div className="rs-card-head">
+                  <div>
+                    <h2 id="rs-ai-tailor-title">Write a tailored draft with AI</h2>
+                    <p>AI reorders and rewrites your existing content for this job. It is told never to add skills or results you didn't write. Your resume and the job description are sent to the AI provider only when you press the button.</p>
                   </div>
+                  <button type="button" className={ai.result ? "secondary-button" : "primary-button"} onClick={() => { setSaved(null); void runTailor(); }} disabled={!cloudEnabled || ai.loading || Boolean(aiDisabledReason)}>
+                    <Sparkles size={16} aria-hidden="true" />{ai.loading ? "Writing draft…" : ai.result ? "Write it again" : "Create tailored draft"}
+                  </button>
                 </div>
-                <ScaledResume {...documentProps} />
-              </div>
-            )}
-          </section>
+                <AiNotice enabled={cloudEnabled} />
+                {aiDisabledReason && <p className="rs-muted">{aiDisabledReason}</p>}
+                <ApiError error={ai.error} />
+                {ai.result && draftModel && (
+                  <div className="rs-tailor-result">
+                    <div>
+                      <span className="rs-guidance">AI draft: verify every line before you use it</span>
+                      <h3>What changed</h3>
+                      <ul>{ai.result.changes.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      {ai.result.reviewNotes.length > 0 && <><h3>Check before applying</h3><ul>{ai.result.reviewNotes.map((item, index) => <li key={index}>{item}</li>)}</ul></>}
+                      <label className="rs-field">
+                        <span>Template for download</span>
+                        <select value={getTemplate(profile.template).id} onChange={(event) => store.updateProfile("template", event.target.value)}>
+                          {RESUME_TEMPLATES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                      </label>
+                      <div className="rs-actions">
+                        <button type="button" className="primary-button" onClick={() => saveVersion(ai.result.draft)}>Save for this job</button>
+                        <button type="button" className="secondary-button" onClick={() => void downloadResumeDocx(draftModel, documentProps).catch(() => setAi((current) => ({ ...current, error: { message: "The Word file could not be created. Please try again." } })))}><Download size={16} aria-hidden="true" />Word (.docx)</button>
+                        <button type="button" className="secondary-button" onClick={() => printResume(documentProps)}><Printer size={16} aria-hidden="true" />Print / PDF</button>
+                        <button type="button" className="rs-link-button" onClick={useDraft}>Make it my main resume</button>
+                      </div>
+                    </div>
+                    <ScaledResume {...documentProps} />
+                  </div>
+                )}
+                {!ai.result && (
+                  <div className="rs-actions">
+                    <button type="button" className="secondary-button" onClick={() => saveVersion(resumeText)}>Save a copy for this job</button>
+                    <span className="rs-muted">Keeps your current resume as a separate version you can edit for this job in the Builder.</span>
+                  </div>
+                )}
+                {saved && <Message tone={saved.tone}>{saved.text}{saved.link && <> Open it from <Link to="/resume/builder">Saved versions in the Builder</Link>.</>}</Message>}
+              </section>
+
+              <Suggestions suggestions={result.suggestions} />
+              <div className="rs-actions"><button type="button" className="primary-button" onClick={() => goTo("interview")}>Next: prepare for the interview <ArrowRight size={16} aria-hidden="true" /></button></div>
+            </>
+          )}
+
+          {step === "interview" && prep && <InterviewPrep prep={prep} knockouts={(result.knockouts || []).filter((item) => item.id !== "required-skills")} role={jobRole} />}
         </>
       )}
     </>

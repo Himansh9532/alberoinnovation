@@ -43,7 +43,7 @@ export function ResumeUpload({ onLoaded, hasResume = false, compact = false }) {
       const { text, meta } = await extractResumeFile(file);
       const validation = validateResumeText(text);
       if (!validation.valid) throw new Error(validation.error);
-      onLoaded(text, meta, file.name);
+      onLoaded(text, { ...meta, fileName: file.name }, file.name);
     } catch (readError) {
       setError(readError.message || "That file couldn't be read. Try a PDF or DOCX.");
     } finally {

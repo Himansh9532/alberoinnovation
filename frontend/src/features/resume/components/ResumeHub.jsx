@@ -67,16 +67,15 @@ export function ResumeHub({ store }) {
     <>
       <header className="rs-page-head">
         <div>
-          <h1>Resume Hub</h1>
-          <p>Upload your resume to see its ATS readiness score, what an applicant tracking system reads, and what to fix first.</p>
+          <h1>My Resume</h1>
+          <p>{resumeText ? "This is the resume every tool uses. Replace it here and it changes everywhere." : "Add your resume once. ATS checks, job matches, tailoring and interviews all use it."}</p>
         </div>
-        <span className={`rs-pill${resumeText ? " rs-pill--ok" : ""}`}>{resumeText ? "Resume added" : "No resume yet"}</span>
       </header>
 
       {store.needsCloudConsent && (
         <section className="rs-card rs-card--accent" aria-label="Sync your resume">
           <h2>Save this resume to your account?</h2>
-          <p>It's only in this browser right now. Syncing saves the resume text to your account so it's there on your other devices. Admins see storage size, not the contents.</p>
+          <p>It's only in this browser right now. Syncing saves the resume text to your account so it's there on your other devices, and replaces any earlier copy. Admins see storage size, not the contents.</p>
           <div className="rs-actions">
             <button type="button" className="primary-button" onClick={() => void store.acceptCloudSync()}>Save to my account</button>
             <button type="button" className="secondary-button" onClick={store.keepLocal}>Keep it on this device</button>
@@ -86,7 +85,7 @@ export function ResumeHub({ store }) {
 
       <section className="rs-card rs-hub-upload crop" aria-labelledby="rs-upload-title">
         <div>
-          <h2 id="rs-upload-title">{resumeText ? "Your resume" : "Start with your resume"}</h2>
+          <h2 id="rs-upload-title">{resumeText ? extraction.fileName || "Your resume" : "Start with your resume"}</h2>
           <p className="rs-privacy"><ShieldCheck size={15} aria-hidden="true" />{cloudEnabled
             ? "The file is read on this device. Its text is saved to your account so you can use it anywhere you sign in."
             : "The file is read on this device and its text is saved only in this browser."}</p>
@@ -121,8 +120,8 @@ export function ResumeHub({ store }) {
                 <p>Checks how well an applicant tracking system can read your resume, before comparing it with any job.</p>
               </div>
               <div className="rs-actions">
-                <Link to="/ats-checker" className="secondary-button"><FileText size={16} aria-hidden="true" />Full ATS check</Link>
-                <Link to="/resume/match-tailor" className="primary-button"><Target size={16} aria-hidden="true" />Tailor to a job</Link>
+                <Link to="/ats-checker" className="secondary-button"><FileText size={16} aria-hidden="true" />Check against a job</Link>
+                <Link to="/resume/match-tailor" className="primary-button"><Target size={16} aria-hidden="true" />Prepare for a job</Link>
               </div>
             </div>
             <AtsReport result={analysis} title="ATS readiness score" />
@@ -145,7 +144,7 @@ export function ResumeHub({ store }) {
             <li>An ATS readiness score with every point explained</li>
             <li>The exact text an ATS extracts from your PDF or DOCX</li>
             <li>A prioritised list of fixes: format, sections, wording</li>
-            <li>Job-specific matching in <Link to="/resume/match-tailor">Tailor to a Job</Link></li>
+            <li>A tailored resume and interview preparation in <Link to="/resume/match-tailor">Prepare for a Job</Link></li>
           </ul>
         </section>
       )}

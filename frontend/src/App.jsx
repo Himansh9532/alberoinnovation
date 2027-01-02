@@ -6,11 +6,13 @@ import { apiRequest } from "./services/api-client.js";
 import { readJsonResponse } from "./features/auth/services/http-response.js";
 import { SEO_PAGES, SEO_SITE_URL } from "../../shared/seo-pages.js";
 import { AppShell, Sidebar } from "./components/layout/ui.jsx";
-import { Navbar, Footer, workspaceNavigation } from "./components/layout/SiteChrome.jsx";
+import { Navbar, Footer, getWorkspaceSections } from "./components/layout/SiteChrome.jsx";
 import CookieConsent from "./components/shared/CookieConsent.jsx";
 import HomePage from "./features/marketing/HomePage.jsx";
 import FeatureLandingPage, { FEATURE_LANDING_PAGES } from "./features/marketing/FeatureLandingPage.jsx";
 import { loadResumeIntelligence } from "./features/resume/preload.js";
+import { useAccountResume, useSavedResume } from "./features/resume/hooks/useResumeStore.js";
+import { canUseAccountFeatures } from "./features/resume/services/ai-client.js";
 
 // Route-level code splitting: only the shell, home and landing pages ship in the entry chunk.
 const named = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
@@ -118,6 +120,9 @@ function App() {
     else window.sessionStorage.removeItem(PENDING_CONSENT_KEY);
   };
   const [consentError, setConsentError] = useState("");
+  const savedResume = useSavedResume(session);
+  useAccountResume(session);
+  const sections = getWorkspaceSections(canUseAccountFeatures(session));
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   useEffect(() => {
@@ -277,7 +282,7 @@ function App() {
   const page = (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Navbar user={session} onLogout={handleLogout} />
+      <Navbar user={session} sections={sections} onLogout={handleLogout} />
       <div className={session ? "page-main" : "page-main site-page"} id="main-content" tabIndex={-1}>
         <Suspense fallback={routeFallback}>
         <Routes>
@@ -289,8 +294,8 @@ function App() {
           <Route path="/research-assistant" element={<FeatureLandingPage page={FEATURE_LANDING_PAGES["/research-assistant"]} />} />
           <Route path="/jd-match" element={<FeatureLandingPage page={FEATURE_LANDING_PAGES["/jd-match"]} />} />
           <Route path="/domains" element={requireSession(<DomainsPage user={session} />)} />
-          <Route path="/interview" element={requireSession(<InterviewPage />)} />
-          <Route path="/interview/start" element={requireSession(<Suspense fallback={<main className="page-shell interview-experience"><div className="wrap">Loading interview setup...</div></main>}><InterviewExperiencePage /></Suspense>)} />
+          <Route path="/interview" element={requireSession(<InterviewPage user={session} />)} />
+          <Route path="/interview/start" element={requireSession(<Suspense fallback={<main className="page-shell interview-experience"><div className="wrap">Loading interview setup...</div></main>}><InterviewExperiencePage key={session?.id} user={session} /></Suspense>)} />
           <Route path="/resume" element={requireSession(resumePage)} />
           <Route path="/resume/versions" element={<Navigate to="/resume/dashboard" replace />} />
           <Route path="/resume/package" element={<Navigate to="/resume/dashboard" replace />} />
@@ -299,8 +304,8 @@ function App() {
           <Route path="/resume/:section" element={requireSession(resumePage)} />
           <Route path="/jobs" element={requireSession(<JobsPage key={session?.id} user={session} />)} />
           <Route path="/jobs/:section" element={requireSession(<JobsPage key={session?.id} user={session} />)} />
-          <Route path="/assessment" element={requireSession(<AssessmentPage />)} />
-          <Route path="/assessment/start" element={requireSession(<Suspense fallback={<main className="page-shell skill-assessment-page"><div className="wrap">Loading your assessment...</div></main>}><SkillAssessmentPage /></Suspense>)} />
+          <Route path="/assessment" element={requireSession(<AssessmentPage user={session} />)} />
+          <Route path="/assessment/start" element={requireSession(<Suspense fallback={<main className="page-shell skill-assessment-page"><div className="wrap">Loading your assessment...</div></main>}><SkillAssessmentPage user={session} /></Suspense>)} />
           <Route path="/research" element={requireSession(<ResearchPage user={session} />)} />
           <Route path="/research/maker" element={requireSession(<ResearchMakerPage user={session} />)} />
           <Route path="/roadmap" element={<Navigate to="/domains" replace />} />
@@ -314,7 +319,7 @@ function App() {
           <Route path="/login" element={session ? <Navigate to={requestedPath} replace /> : <LoginPage onLogin={handleLogin} />} />
           <Route path="/register" element={session ? <Navigate to={requestedPath} replace /> : <RegisterPage onLogin={handleLogin} />} />
           <Route path="/dashboard" element={requireSession(<DashboardPage user={session} />)} />
-          <Route path="/ats-checker" element={<AtsCheckerPage user={session} />} />
+          <Route path="/ats-checker" element={<AtsCheckerPage key={session?.id} user={session} />} />
           <Route path="*" element={<NotFoundPage signedIn={Boolean(session)} />} />
         </Routes>
         </Suspense>
@@ -325,7 +330,7 @@ function App() {
   );
 
   return session ? (
-    <AppShell sidebar={<Sidebar user={session} groups={workspaceNavigation} footer="Your resume stays here unless you choose to share it." />}>
+    <AppShell sidebar={<Sidebar sections={sections} resume={savedResume} />}>
       {page}
     </AppShell>
   ) : (

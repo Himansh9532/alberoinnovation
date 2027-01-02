@@ -5,7 +5,10 @@ import {
   profileForSavedVersion,
   readStoredJson,
   readStoredText,
+  RESUME_CHANGED_EVENT,
+  readResume,
   storageKeys,
+  writeResume,
   writeStored,
 } from "../services/resume-store.js";
 
@@ -18,6 +21,40 @@ function browserStorage() {
   } catch {
     return null;
   }
+}
+
+/** The user's one saved resume, read-only and always current. For pages that only need to use it. */
+export function useSavedResume(user) {
+  const keys = useMemo(() => storageKeys(user?.id), [user?.id]);
+  const [resume, setResume] = useState(() => readResume(browserStorage(), keys));
+  useEffect(() => {
+    const refresh = () => setResume(readResume(browserStorage(), keys));
+    refresh();
+    window.addEventListener(RESUME_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(RESUME_CHANGED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [keys]);
+  return resume;
+}
+
+/** On a new device, brings the account's resume into this browser once so no page asks for it again. */
+export function useAccountResume(user) {
+  const enabled = canUseAccountFeatures(user);
+  useEffect(() => {
+    const keys = storageKeys(user?.id);
+    const storage = browserStorage();
+    if (!enabled || readStoredText(storage, keys.resumeText)) return;
+    requestCloudResume("GET").then(({ resumeText }) => {
+      if (!resumeText || readStoredText(storage, keys.resumeText)) return;
+      writeStored(storage, keys.cloudConsent, "accepted");
+      writeResume(storage, keys, resumeText, { kind: "text" });
+    }).catch(() => {
+      // Pages that need the resume retry and show their own message.
+    });
+  }, [enabled, user?.id]);
 }
 
 /**
@@ -38,7 +75,7 @@ export function useResumeStore(user) {
   });
   const [target, setTarget] = useState(() => {
     const stored = readStoredJson(storage, keys.target, {});
-    return { targetRole: typeof stored.targetRole === "string" ? stored.targetRole : "", level: typeof stored.level === "string" ? stored.level : "fresher" };
+    return { targetRole: typeof stored.targetRole === "string" ? stored.targetRole : "", company: typeof stored.company === "string" ? stored.company : "", level: typeof stored.level === "string" ? stored.level : "fresher" };
   });
   const [notice, setNotice] = useState("");
   const [syncError, setSyncError] = useState("");
@@ -104,8 +141,7 @@ export function useResumeStore(user) {
     const nextMeta = normalizeExtractionMeta(meta);
     setResumeText(text);
     setExtraction(nextMeta);
-    const ok = writeStored(storage, keys.resumeText, text) && writeStored(storage, keys.extraction, nextMeta);
-    reportWrite(ok);
+    reportWrite(writeResume(storage, keys, text, nextMeta));
     setNeedsCloudConsent(false);
     if (cloudEnabled) {
       writeStored(storage, keys.cloudConsent, "accepted");
@@ -116,11 +152,19 @@ export function useResumeStore(user) {
     }
   }, [cloudEnabled, keys, reportWrite, storage, syncToAccount]);
 
+  /** Remember `text` in this browser only. Used where we promise that checking does not upload anything. */
+  const keepResumeOnDevice = useCallback((text, meta = {}) => {
+    const nextMeta = normalizeExtractionMeta(meta);
+    setResumeText(text);
+    setExtraction(nextMeta);
+    reportWrite(writeResume(storage, keys, text, nextMeta));
+    writeStored(storage, keys.cloudConsent, "");
+  }, [keys, reportWrite, storage]);
+
   const clearResume = useCallback(({ includeBuilder = false } = {}) => {
     setResumeText("");
     setExtraction(normalizeExtractionMeta({}));
-    writeStored(storage, keys.resumeText, "");
-    writeStored(storage, keys.extraction, "");
+    writeResume(storage, keys, "");
     if (includeBuilder) {
       const keep = Object.fromEntries(["template", "templateColor", "photoDataUrl"].filter((key) => profileRef.current[key]).map((key) => [key, profileRef.current[key]]));
       applyProfile(keep, { immediate: true });
@@ -132,7 +176,8 @@ export function useResumeStore(user) {
 
   /** Recovery used by the error boundary: wipes the current resume and builder details in this browser. */
   const resetWorkspace = useCallback(() => {
-    for (const key of [keys.resumeText, keys.extraction, keys.profile]) writeStored(storage, key, "");
+    writeResume(storage, keys, "");
+    writeStored(storage, keys.profile, "");
     profileRef.current = {};
     setProfile({});
     setResumeText("");
@@ -166,17 +211,18 @@ export function useResumeStore(user) {
       try {
         const saved = await requestCloudResume("GET");
         if (!active || readStoredText(storage, keys.resumeText) !== localAtStart) return;
-        if (saved.resumeText && saved.resumeText !== localAtStart) {
+        const consent = readStoredText(storage, keys.cloudConsent);
+        if (localAtStart && saved.resumeText !== localAtStart && consent !== "accepted") {
+          // Added on this device only: ask before it replaces, or is replaced by, the account copy.
+          if (!consent) setNeedsCloudConsent(true);
+        } else if (saved.resumeText && saved.resumeText !== localAtStart) {
           setResumeText(saved.resumeText);
           setExtraction(normalizeExtractionMeta({ kind: "text" }));
-          writeStored(storage, keys.resumeText, saved.resumeText);
-          writeStored(storage, keys.extraction, "");
+          writeResume(storage, keys, saved.resumeText, { kind: "text" });
           writeStored(storage, keys.cloudConsent, "accepted");
           setNotice("Loaded the resume saved to your account.");
         } else if (!saved.resumeText && localAtStart) {
-          const consent = readStoredText(storage, keys.cloudConsent);
-          if (consent === "accepted") await syncToAccount(localAtStart, "");
-          else if (!consent) setNeedsCloudConsent(true);
+          await syncToAccount(localAtStart, "");
         }
       } catch (error) {
         if (active) setSyncError(`Couldn't load your account copy: ${friendlyApiError(error, "please try again later.").message}`);
@@ -198,6 +244,7 @@ export function useResumeStore(user) {
     setNotice,
     setSyncError,
     saveResumeText,
+    keepResumeOnDevice,
     clearResume,
     resetWorkspace,
     restoreSavedVersion,

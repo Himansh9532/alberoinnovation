@@ -93,6 +93,26 @@ test("interview generation rejects unknown round types and short resumes before 
   assert.equal(calls.fetch.length, 0);
 });
 
+test("a job description shapes the questions and is validated", async () => {
+  const jobDescription = "Data Analyst at Acme. Requirements: SQL, Power BI and clear communication with stakeholders.";
+  const { handlers, calls } = createHarness([geminiReply({ questions: questionsFor(4) })]);
+  const { status } = await send(handlers.interview, interviewRequest({ jobTitle: "Data Analyst", jobDescription }));
+  assert.equal(status, 200);
+  const sent = JSON.stringify(calls.fetch[0].body);
+  assert.match(sent, /<job>/);
+  assert.match(sent, /Title: Data Analyst/);
+  assert.match(sent, /Power BI/);
+
+  const plain = createHarness([geminiReply({ questions: questionsFor(4) })]);
+  await send(plain.handlers.interview, interviewRequest());
+  assert.doesNotMatch(JSON.stringify(plain.calls.fetch[0].body), /<job>/);
+
+  const rejected = createHarness([geminiReply({ questions: questionsFor(4) })]);
+  assert.equal((await send(rejected.handlers.interview, interviewRequest({ jobDescription: "short" }))).status, 400);
+  assert.equal((await send(rejected.handlers.interview, interviewRequest({ jobTitle: "x".repeat(121), jobDescription }))).status, 400);
+  assert.equal(rejected.calls.fetch.length, 0);
+});
+
 test("Gemini failures and malformed output are not charged", async () => {
   const busy = createHarness([{ ok: false, status: 503, json: async () => ({ error: { message: "overloaded" } }) }]);
   const failed = await send(busy.handlers.interview, interviewRequest());

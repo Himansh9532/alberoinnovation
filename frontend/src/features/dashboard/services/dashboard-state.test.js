@@ -5,6 +5,7 @@ import {
   describeUsage,
   explorerLinkForDomain,
   findWeakArea,
+  buildJourney,
   nextBestAction,
   parseActivityStore,
   parseAtsLastCheck,
@@ -104,4 +105,14 @@ test("usage payload becomes display rows", () => {
   assert.equal(usage.plan, "Plus");
   assert.deepEqual(usage.rows[0], { label: "AI interviews", used: 2, limit: 5, remaining: 3 });
   assert.equal(describeUsage({ error: "x" }), null);
+});
+
+test("journey shows what is done and where the user is now", () => {
+  const practice = { interviewCount: 0, assessmentCount: 0 };
+  const fresh = buildJourney({ hasResume: false, readiness: null, atsLastCheck: null, practice, actionId: "resume" });
+  assert.deepEqual(fresh.map((step) => step.done), [false, false, false, false]);
+  assert.equal(fresh.find((step) => step.current).id, "resume");
+  const later = buildJourney({ hasResume: true, readiness: 87, atsLastCheck: { score: 72, jobTitle: "Data Analyst" }, practice: { interviewCount: 1, assessmentCount: 0 }, actionId: "weak-area" });
+  assert.deepEqual(later.map((step) => step.detail), ["ATS readiness 87/100", "72/100 for Data Analyst", "1 session done", "Tailored resume and prep"]);
+  assert.equal(later.find((step) => step.current).id, "practise");
 });

@@ -192,7 +192,7 @@ export function nextBestAction({ hasResume, hasAtsCheck, interviewCount, assessm
     return {
       id: "resume",
       title: "Upload or build your resume",
-      description: "ATS checks, role matching and interview questions all work better once your resume is here.",
+      description: "Add it once. ATS checks, job matches, tailoring and interview questions all use the same resume.",
       cta: "Add my resume",
       to: "/resume/dashboard",
       secondary: { label: "Build one from scratch", to: "/resume/builder" },
@@ -202,7 +202,7 @@ export function nextBestAction({ hasResume, hasAtsCheck, interviewCount, assessm
     return {
       id: "ats",
       title: "Check your resume against a job",
-      description: "Paste a job description and see which required skills and keywords your resume is missing before you apply.",
+      description: "Your resume is ready. Paste a job description to see which required skills and keywords it is missing.",
       cta: "Open the ATS checker",
       to: "/ats-checker",
       secondary: { label: "Explore roles first", to: "/domains" },
@@ -240,12 +240,30 @@ export function nextBestAction({ hasResume, hasAtsCheck, interviewCount, assessm
   }
   return {
     id: "apply",
-    title: "Tailor your resume to a real job",
-    description: "You have the basics in place. Find a live opening and tailor your resume to its description.",
-    cta: "Find jobs",
-    to: "/resume/job-match",
-    secondary: { label: "Tailor to a job", to: "/resume/match-tailor" },
+    title: "Prepare for a real job",
+    description: "You have the basics in place. Add a job description to get a tailored resume and interview preparation for it.",
+    cta: "Prepare for a job",
+    to: "/resume/match-tailor",
+    secondary: { label: "Search jobs", to: "/resume/job-match" },
   };
+}
+
+/** The path from resume to application, with what the user has done so far. */
+export function buildJourney({ hasResume, readiness, atsLastCheck, practice, actionId }) {
+  const sessions = practice.interviewCount + practice.assessmentCount;
+  const current = { resume: "resume", ats: "check", apply: "apply" }[actionId] || "practise";
+  return [
+    { id: "resume", label: "Resume", to: "/resume/dashboard", done: hasResume, detail: hasResume ? (readiness === null ? "Saved" : `ATS readiness ${readiness}/100`) : "Add it once" },
+    {
+      id: "check",
+      label: "Check",
+      to: "/ats-checker",
+      done: Boolean(atsLastCheck),
+      detail: atsLastCheck ? [atsLastCheck.score !== null && `${atsLastCheck.score}/100`, atsLastCheck.jobTitle].filter(Boolean).join(" for ") || "Done" : "Match it to a job",
+    },
+    { id: "practise", label: "Practise", to: "/interview", done: sessions > 0, detail: sessions ? `${sessions} session${sessions === 1 ? "" : "s"} done` : "Mock interview" },
+    { id: "apply", label: "Apply", to: "/resume/match-tailor", done: false, detail: "Tailored resume and prep" },
+  ].map((step) => ({ ...step, current: step.id === current }));
 }
 
 /** Plan usage response → display rows. Returns null for an unusable payload. */

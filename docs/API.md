@@ -40,7 +40,7 @@ The backend verifies Firebase ID tokens for account-specific operations. Admin l
 
 ### Interview practice
 
-`POST /api/generate-interview` accepts `branch`, `domain`, and `durationMinutes` for both actions. Supported durations are 5, 10, 15, 20, and 30 minutes.
+`POST /api/generate-interview` accepts `branch`, `domain`, and `durationMinutes` for both actions. Supported durations are 5, 10, 15, 20, and 30 minutes. The `"questions"` action also accepts an optional `jobDescription` (40–12,000 characters) and `jobTitle` (up to 120 characters); questions then follow that job as well as the resume.
 
 - Question generation (the default action): add `resumeText` (80–12,000 characters). Success returns `{ "questions": ["...", "..."] }` with five questions.
 - Evaluation: set `"action": "evaluate"` and provide `answers`, an array of 1–5 `{ "question": "...", "answer": "..." }` entries. Success returns a `result` with score, summary, strengths, improvements, and per-answer feedback.

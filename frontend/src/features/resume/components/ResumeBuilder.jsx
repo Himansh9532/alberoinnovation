@@ -323,7 +323,7 @@ export function ResumeBuilder({ store }) {
     }
     patchProfile({ lastSavedFromBuilder: true }, { immediate: true });
     store.saveResumeText(fullText, { kind: "text" }, "Builder resume saved as your current resume.");
-    setStatus({ tone: "success", text: "Saved. The Resume Hub and Tailor to a Job now use this version." });
+    setStatus({ tone: "success", text: "Saved. Every tool now uses this version." });
   };
 
   const handlePhoto = async (event) => {

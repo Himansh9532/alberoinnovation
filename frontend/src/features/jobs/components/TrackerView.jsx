@@ -92,8 +92,8 @@ export function TrackerView({ workspace, mode, onOpen, onApply }) {
       <ApiError error={saved.error} />
       {!items.length && !saved.error && (
         <Message tone="info">
-          {mode === "saved" ? "No saved jobs yet. Save listings from Job Discovery to compare them later." : "No applications tracked yet. When you apply to a job, mark it as applied to track it here."}
-          {" "}<Link to="/jobs">Go to Job Discovery</Link>
+          {mode === "saved" ? "No saved jobs yet. Save listings from Jobs matched for you to compare them later." : "No applications tracked yet. When you apply to a job, mark it as applied to track it here."}
+          {" "}<Link to="/jobs">See jobs matched for you</Link>
         </Message>
       )}
       {mode === "applied" && items.length > 0 && (

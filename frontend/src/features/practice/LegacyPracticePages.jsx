@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ClipboardList, History, Mic, PlayCircle } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getCurrentUser } from "../../data/dashboardActivity";
+import { useSavedResume } from "../resume/hooks/useResumeStore.js";
+import { rankRoles } from "../resume/services/career-match.js";
+import { roleActionLinks } from "../explorer/services/explorer-match.js";
+import { SuggestedRoles } from "./SuggestedRoles.jsx";
 import InterviewResultDetails from "../interview/components/InterviewResultDetails.jsx";
 import AssessmentResultDetails from "../assessment/components/AssessmentResultDetails.jsx";
 import { describeCredits, fetchPlanUsage } from "./services/practice-api.js";
@@ -38,7 +42,7 @@ const HUBS = {
     emptyTitle: "No interviews yet",
     emptyCopy: "Your completed interviews will appear here with their scores and question-by-question feedback.",
     steps: [
-      "Upload your resume and pick a round, domain and length.",
+      "Pick a round and length. Your saved resume is already in use.",
       "Answer by speaking or typing. Skip or finish early any time.",
       "Review your score, feedback and model answers, then practise weak questions again.",
     ],
@@ -55,7 +59,7 @@ const HUBS = {
     emptyTitle: "No assessments yet",
     emptyCopy: "Your completed assessments will appear here with scores, topic breakdowns and explanations.",
     steps: [
-      "Choose your branch, course and domain.",
+      "Check your branch, course and domain. We suggest them from your resume.",
       "Answer 20 AI-generated questions at your own pace: no webcam, no timer.",
       "See your topic-wise breakdown, explanations and retake the ones you got wrong.",
     ],
@@ -80,7 +84,7 @@ function readInterviewRecords() {
 }
 
 function resultTitle(kind, item) {
-  if (kind === "interview") return `${item.domain || "Practice interview"}, ${getRoundLabel(item.roundType)}`;
+  if (kind === "interview") return `${item.jobTitle || item.domain || "Practice interview"}, ${getRoundLabel(item.roundType)}`;
   return [item.domain, item.course].filter(Boolean).join(", ") || "Skill assessment";
 }
 
@@ -129,12 +133,14 @@ function ResultDetails({ kind, result }) {
   return <AssessmentResultDetails result={result} feedbackNotice="AI feedback wasn't saved for this attempt." />;
 }
 
-function PracticeHub({ kind }) {
+function PracticeHub({ kind, user: account }) {
   const hub = HUBS[kind];
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("session") || "";
   const user = useMemo(() => getCurrentUser(), []);
   const email = normalizeEmail(user?.email);
+  const { text: resumeText } = useSavedResume(account);
+  const matches = useMemo(() => rankRoles(resumeText, 3), [resumeText]);
   const [history, setHistory] = useState([]);
   const [unfinished, setUnfinished] = useState(null);
 
@@ -199,6 +205,8 @@ function PracticeHub({ kind }) {
           <Link to={hub.startTo} className="practice-button practice-button-primary practice-button-large"><Icon size={18} aria-hidden="true" /> {hub.startLabel}</Link>
         </header>
 
+        <SuggestedRoles title="Or start with a role close to your resume" matches={matches} linkFor={(role) => roleActionLinks(role)[kind]} />
+
         {unfinished && (
           <div className="practice-resume-banner" role="status">
             <div>
@@ -234,7 +242,6 @@ function PracticeHub({ kind }) {
               <div className="practice-empty">
                 <strong>{hub.emptyTitle}</strong>
                 <p>{hub.emptyCopy}</p>
-                <Link to={hub.startTo} className="practice-button practice-button-secondary">{hub.startLabel}</Link>
               </div>
             )}
             <p className="practice-hint">History is stored in this browser on this device.</p>
@@ -256,10 +263,10 @@ function PracticeHub({ kind }) {
   );
 }
 
-export function InterviewPage() {
-  return <PracticeHub kind="interview" />;
+export function InterviewPage({ user }) {
+  return <PracticeHub kind="interview" user={user} />;
 }
 
-export function AssessmentPage() {
-  return <PracticeHub kind="assessment" />;
+export function AssessmentPage({ user }) {
+  return <PracticeHub kind="assessment" user={user} />;
 }

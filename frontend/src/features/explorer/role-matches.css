@@ -1,0 +1,16 @@
+/* Roles closest to the saved resume (dashboard, Career Explorer). */
+.role-matches { display: grid; min-width: 0; gap: var(--space-md); }
+.role-matches-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-lg); }
+.role-matches h2 { font-size: var(--text-title); line-height: 1.2; }
+.role-matches-head p { margin-top: var(--space-2xs); color: var(--color-ink-2); }
+.role-matches > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.role-matches li { display: grid; align-content: start; gap: var(--space-2xs); padding-top: var(--space-md); border-top: 1px solid var(--color-ink); }
+.role-matches h3 { font-size: var(--text-lg); line-height: 1.25; }
+.role-matches h3 a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.role-matches h3 a:hover { text-decoration-color: var(--color-accent); }
+.role-matches li p { color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.5; }
+.role-matches li .role-matches-count { color: var(--color-success); font-weight: 500; }
+.role-matches nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+.role-matches nav a { display: inline-flex; min-height: 44px; align-items: center; font-size: var(--text-sm); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-muted); }
+.role-matches nav a:hover { text-decoration-color: var(--color-accent); }
+.role-matches a:active { color: var(--color-ink-2); }

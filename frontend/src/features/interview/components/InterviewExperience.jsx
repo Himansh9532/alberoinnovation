@@ -1,12 +1,17 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Clock3, FileText, LoaderCircle, SkipForward, Sparkles, UploadCloud, Volume2 } from "lucide-react";
+import { ArrowLeft, Check, Clock3, FileText, LoaderCircle, SkipForward, Target, Volume2, X } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { getInterviewerAvatar, interviewerAvatars } from "../data/interview-avatars";
 import { academicPaths } from "../../../data/academic-paths";
 import { getCurrentUserEmail } from "../../../data/dashboardActivity";
 import UpgradeModal from "../../../components/shared/UpgradeModal.jsx";
 import ConfirmDialog from "../../practice/ConfirmDialog.jsx";
+import { SuggestedRoles, usePracticeStart } from "../../practice/SuggestedRoles.jsx";
+import { savePracticeSetup } from "../../practice/services/practice-setup.js";
+import { ResumeInUse, usePageResume } from "../../resume/components/ResumeInUse.jsx";
+import { useResumeStore } from "../../resume/hooks/useResumeStore.js";
+import { findResumeName, studyPathForRole } from "../../resume/services/career-match.js";
+import { readJobDraft } from "../../resume/services/resume-store.js";
 import InterviewResultDetails from "./InterviewResultDetails.jsx";
 import { postPractice } from "../../practice/services/practice-api.js";
 import {
@@ -22,7 +27,6 @@ import {
   getQuestionCountForDuration,
   getResumeTextIssue,
   getRoundLabel,
-  getSetupPrefill,
   loadSession,
   saveResult,
   saveSession,
@@ -35,10 +39,19 @@ const InterviewCallStage = lazy(() => import("./InterviewCallStage"));
 
 const AUDIO_DATABASE = "skillai-interview-audio";
 const MAX_RESUME_CHARS = 12000;
+const MIN_JOB_CHARS = 40;
 
 const safeSessionStorage = () => {
   try {
     return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+
+const safeLocalStorage = () => {
+  try {
+    return window.localStorage;
   } catch {
     return null;
   }
@@ -68,62 +81,6 @@ function selectInterviewerVoice(voices, gender) {
     .sort((first, second) => second.score - first.score);
 
   return rankedVoices[0]?.voice || null;
-}
-
-function findResumeName(text) {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 12);
-  const labeledName = lines.find((line) => /^(?:name|candidate)\s*[:\-]/i.test(line));
-  const candidate = labeledName?.replace(/^(?:name|candidate)\s*[:\-]\s*/i, "");
-  if (candidate && candidate.split(/\s+/).length >= 2) return candidate;
-
-  const likelyName = lines.find((line) => (
-    line.length >= 4
-    && line.length <= 60
-    && /^[A-Za-z][A-Za-z.' -]+$/.test(line)
-    && line.split(/\s+/).length >= 2
-    && !/resume|curriculum vitae|profile|summary|experience|education|skills/i.test(line)
-  ));
-  return likelyName || "";
-}
-
-async function extractResumeText(file) {
-  const data = await file.arrayBuffer();
-  let text = "";
-
-  if (file.name.toLowerCase().endsWith(".pdf")) {
-    const pdfjsLib = await import("pdfjs-dist");
-    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-    const loadingTask = pdfjsLib.getDocument({ data });
-    try {
-      const pdf = await loadingTask.promise;
-      const pages = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const lines = new Map();
-        content.items.forEach((item) => {
-          if (!("str" in item) || !item.str.trim()) return;
-          const y = Math.round(item.transform?.[5] || 0);
-          lines.set(y, [...(lines.get(y) || []), item.str]);
-        });
-        pages.push(Array.from(lines.entries())
-          .sort(([firstY], [secondY]) => secondY - firstY)
-          .map(([, parts]) => parts.join(" "))
-          .join("\n"));
-      }
-      text = pages.join("\n");
-    } finally {
-      await loadingTask.destroy();
-    }
-  } else if (file.name.toLowerCase().endsWith(".docx")) {
-    const mammothModule = await import("mammoth/mammoth.browser");
-    const mammoth = mammothModule.default || mammothModule;
-    const result = await mammoth.extractRawText({ arrayBuffer: data });
-    text = result.value;
-  } else {
-    text = await file.text();
-  }
-  return text.slice(0, 100000);
 }
 
 function openAudioDatabase() {
@@ -181,21 +138,31 @@ function Notice({ notice, role = "alert" }) {
   );
 }
 
-export default function InterviewExperiencePage() {
+export default function InterviewExperiencePage({ user }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const ownerEmail = getCurrentUserEmail();
   const [stage, setStage] = useState("setup");
-  const [branch, setBranch] = useState("");
-  const [domain, setDomain] = useState("");
-  const [roundType, setRoundType] = useState("technical");
-  const [interviewerId, setInterviewerId] = useState("");
-  const [candidateName, setCandidateName] = useState("");
-  const [resumeFileName, setResumeFileName] = useState("");
-  const [resumeText, setResumeText] = useState("");
+  const store = useResumeStore(user);
+  const pageResume = usePageResume(store);
+  const resumeText = pageResume.resume?.text || "";
+  // The job being prepared for in "Prepare for a Job", when the interview was opened from there.
+  const [job, setJob] = useState(() => {
+    const description = searchParams.get("job") ? readJobDraft(safeSessionStorage(), store.keys) : "";
+    return description.trim().length >= MIN_JOB_CHARS ? { title: store.target.targetRole.trim(), company: store.target.company.trim(), description: description.trim() } : null;
+  });
+  const { last, matches, start } = usePracticeStart(user, resumeText, job ? `${job.title}\n${job.description}` : "");
+  // Until the candidate picks something, the field follows the link, the last choice or the resume.
+  const [chosenPath, setChosenPath] = useState(null);
+  const { branch, course, domain } = chosenPath || start;
+  const [roundType, setRoundType] = useState(last.roundType || "technical");
+  const [interviewerId, setInterviewerId] = useState(() => (getInterviewerAvatar(last.interviewerId) || interviewerAvatars[0]).id);
+  const [typedName, setCandidateName] = useState(last.candidateName || null);
+  const candidateName = typedName ?? (findResumeName(resumeText) || user?.name || "");
+  const [personalOpen, setPersonalOpen] = useState(false);
+  const [jobTitle, setJobTitle] = useState("");
   const [resumeConsent, setResumeConsent] = useState(false);
-  const [resumeStatus, setResumeStatus] = useState(null);
-  const [duration, setDuration] = useState(10);
+  const [duration, setDuration] = useState(INTERVIEW_DURATIONS.includes(last.duration) ? last.duration : 10);
   const [questions, setQuestions] = useState([]);
   const [sessionToken, setSessionToken] = useState("");
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -234,8 +201,8 @@ export default function InterviewExperiencePage() {
 
   const restoreSession = useCallback((session) => {
     sessionIdRef.current = session.sessionId;
-    setBranch(session.branch);
-    setDomain(session.domain);
+    setChosenPath({ branch: session.branch, course: "", domain: session.domain });
+    setJobTitle(session.jobTitle || "");
     setRoundType(session.roundType || "technical");
     setDuration(session.duration);
     setCandidateName(session.candidateName || "");
@@ -261,11 +228,6 @@ export default function InterviewExperiencePage() {
 
   useEffect(() => {
     setSavedRecords(readSavedRecords());
-    const prefill = getSetupPrefill(searchParams, academicPaths);
-    if (prefill) {
-      setBranch(prefill.branch);
-      setDomain(prefill.domain);
-    }
     const session = loadSession(safeSessionStorage(), INTERVIEW_SESSION_KEY, ownerEmail);
     if (!session) return;
     if (searchParams.get("resume") === "1") restoreSession(session);
@@ -289,6 +251,7 @@ export default function InterviewExperiencePage() {
       draft: answer,
       branch,
       domain,
+      jobTitle,
       roundType,
       duration,
       candidateName,
@@ -296,7 +259,7 @@ export default function InterviewExperiencePage() {
       endedReason,
       stage: stage === "session" ? "session" : "pending",
     });
-  }, [stage, pendingEvaluation, ownerEmail, sessionToken, questions, questionIndex, answers, secondsLeft, answer, branch, domain, roundType, duration, candidateName, interviewerId, endedReason]);
+  }, [stage, pendingEvaluation, ownerEmail, sessionToken, questions, questionIndex, answers, secondsLeft, answer, branch, domain, jobTitle, roundType, duration, candidateName, interviewerId, endedReason]);
 
   useEffect(() => {
     if (stage !== "session" && stage !== "evaluating") return undefined;
@@ -323,7 +286,7 @@ export default function InterviewExperiencePage() {
 
   useEffect(() => {
     if (stage !== "session") return undefined;
-    const greeting = `Hello ${candidateName.split(/\s+/)[0] || "there"}. Welcome to your ${domain} interview. Take a breath and answer in your own words.`;
+    const greeting = `Hello ${candidateName.split(/\s+/)[0] || "there"}. Welcome to your ${jobTitle || domain} interview. Take a breath and answer in your own words.`;
     const question = questions[questionIndex];
     if (!("speechSynthesis" in window) || !question) return undefined;
 
@@ -361,7 +324,7 @@ export default function InterviewExperiencePage() {
     };
     window.speechSynthesis.speak(utterance);
     return () => window.speechSynthesis.cancel();
-  }, [candidateName, domain, interviewerId, questionIndex, questions, stage]);
+  }, [candidateName, domain, interviewerId, jobTitle, questionIndex, questions, stage]);
 
   useEffect(() => {
     if (!audioUrl) return undefined;
@@ -376,49 +339,9 @@ export default function InterviewExperiencePage() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  const handleResume = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setResumeText("");
-    setResumeFileName("");
-    setResumeConsent(false);
-    if (!/\.(pdf|docx|txt)$/i.test(file.name)) {
-      setResumeStatus({ tone: "error", message: "Please upload a PDF, DOCX, or TXT resume." });
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setResumeStatus({ tone: "error", message: "Please choose a resume smaller than 10 MB." });
-      return;
-    }
-
-    setResumeStatus({ tone: "info", message: "Reading your resume in this browser…" });
-    try {
-      const text = await extractResumeText(file);
-      const issue = getResumeTextIssue(text);
-      if (issue) {
-        setResumeStatus({ tone: "error", message: issue });
-        return;
-      }
-      setResumeFileName(file.name);
-      setResumeText(text);
-      const detectedName = findResumeName(text);
-      if (detectedName) setCandidateName(detectedName);
-      setResumeStatus({
-        tone: "ready",
-        message: detectedName
-          ? `Resume ready. We found “${detectedName}”. You can edit the name below.`
-          : "Resume ready. We couldn't confidently detect your name, so please enter it below.",
-      });
-    } catch {
-      setResumeStatus({ tone: "error", message: "We couldn't read that resume. Try a text-based PDF, DOCX, or TXT file." });
-    }
-  };
-
-  const handleBranchChange = (event) => {
-    const selectedBranch = event.target.value;
-    setBranch(selectedBranch);
-    setDomain(academicPaths[selectedBranch]?.domains[0] || "");
+  const changeBranch = (selectedBranch) => {
+    const path = academicPaths[selectedBranch];
+    setChosenPath({ branch: selectedBranch, course: path?.courses[0] || "", domain: path?.domains[0] || "" });
   };
 
   const discardResumable = () => {
@@ -428,12 +351,14 @@ export default function InterviewExperiencePage() {
 
   const beginInterview = async (event) => {
     event.preventDefault();
-    if (!resumeText) {
-      setNotice({ message: "Please upload a readable resume before starting your interview." });
+    const issue = getResumeTextIssue(resumeText);
+    if (issue) {
+      setNotice({ message: resumeText ? issue : "Add your resume first, so the questions can be about you." });
       return;
     }
     if (!branch || !domain || !candidateName.trim() || !interviewerId) {
-      setNotice({ message: "Please complete your name, branch, domain, and interviewer before starting." });
+      if (!candidateName.trim()) setPersonalOpen(true);
+      setNotice({ message: candidateName.trim() ? "Choose your branch and domain before starting." : "Add your name before starting." });
       return;
     }
     if (!resumeConsent) {
@@ -454,6 +379,7 @@ export default function InterviewExperiencePage() {
       roundType,
       durationMinutes: duration,
       resumeText: resumeText.trim().slice(0, MAX_RESUME_CHARS),
+      ...(job ? { jobTitle: job.title.slice(0, 120), jobDescription: job.description.slice(0, MAX_RESUME_CHARS) } : {}),
     }, { signal: controller.signal, timeoutMs: 40000 });
     abortRef.current = null;
     setIsGenerating(false);
@@ -469,6 +395,9 @@ export default function InterviewExperiencePage() {
       return;
     }
 
+    savePracticeSetup(safeLocalStorage(), ownerEmail, { branch, course, domain, roundType, interviewerId, duration, candidateName: typedName?.trim() });
+    setChosenPath({ branch, course, domain });
+    setJobTitle(job ? job.title || "Job-specific" : "");
     sessionIdRef.current = `interview-${Date.now()}`;
     setQuestions(generated);
     setSessionToken(token);
@@ -659,6 +588,7 @@ export default function InterviewExperiencePage() {
       ownerEmail,
       branch,
       domain,
+      jobTitle,
       roundType,
       durationMinutes: duration,
       totalQuestions: questions.length,
@@ -770,43 +700,45 @@ export default function InterviewExperiencePage() {
           )}
           <div className="iv-setup-layout">
             <section className="practice-card crop">
-              <h1>Let's set up your interview.</h1>
-              <p className="practice-lead">Add your resume and choose your round. With your consent, the text from your resume is sent to the AI to write tailored questions; the file itself stays on this device.</p>
+              <h1>{job ? `Practise for ${job.title || "this job"}` : "Set up your interview"}</h1>
+              <p className="practice-lead">{job ? `Questions will follow ${job.company ? `${job.company}'s` : "the"} job description and your resume.` : "Check the choices below, then start. We remember them for next time."}</p>
 
               <form className="practice-form" onSubmit={beginInterview}>
-                <label className={`iv-upload${resumeStatus?.tone === "ready" ? " is-ready" : ""}`}>
-                  <input className="iv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleResume} />
-                  <UploadCloud size={22} aria-hidden="true" />
-                  <strong>{resumeFileName || "Upload your resume"}</strong>
-                  <small>PDF, DOCX, or TXT, up to 10 MB</small>
-                  <span className="practice-button practice-button-secondary" aria-hidden="true">{resumeFileName ? "Choose another file" : "Choose file"}</span>
-                </label>
-                {resumeStatus && <p className={`iv-resume-status tone-${resumeStatus.tone}`} role="status">{resumeStatus.message}</p>}
+                <ResumeInUse
+                  page={pageResume}
+                  savedNote="Used across every tool."
+                  oneOffNote="For this interview only. Your saved resume hasn't changed."
+                  uploadNote={store.cloudEnabled ? "Its text is saved to your account, so you won't be asked again." : "Its text is saved in this browser, so you won't be asked again."}
+                />
 
-                <label className="practice-field">
-                  <span>Your name <small>We'll use this to greet you</small></span>
-                  <input value={candidateName} onChange={(event) => setCandidateName(event.target.value)} placeholder="Name detected from your resume" autoComplete="name" required />
-                </label>
-
-                <div className="practice-field-row">
-                  <label className="practice-field">
-                    <span>Branch / stream</span>
-                    <select value={branch} onChange={handleBranchChange} required>
-                      <option value="">Choose your branch</option>
-                      {Object.keys(academicPaths).map((item) => <option key={item} value={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <label className="practice-field">
-                    <span>Interview domain</span>
-                    <select value={domain} onChange={(event) => setDomain(event.target.value)} disabled={!branch} required>
-                      <option value="">Choose a domain</option>
-                      {(academicPaths[branch]?.domains || []).map((item) => <option key={item} value={item}>{item}</option>)}
-                    </select>
-                  </label>
-                </div>
+                {job ? (
+                  <div className="iv-job">
+                    <Target size={18} aria-hidden="true" />
+                    <p><strong>{[job.title, job.company].filter(Boolean).join(", ") || "The job you pasted"}</strong><small>From Prepare for a Job</small></p>
+                    <button type="button" className="practice-button practice-button-ghost" onClick={() => setJob(null)}><X size={15} aria-hidden="true" /> Practise without this job</button>
+                  </div>
+                ) : (
+                  <SuggestedRoles matches={matches} selected={{ branch, domain }} onPick={(role) => setChosenPath(studyPathForRole(role, resumeText))} />
+                )}
+                  <div className="practice-field-row">
+                    <label className="practice-field">
+                      <span>Branch / stream</span>
+                      <select value={branch} onChange={(event) => changeBranch(event.target.value)} required>
+                        <option value="">Choose your branch</option>
+                        {Object.keys(academicPaths).map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                    <label className="practice-field">
+                      <span>Interview domain</span>
+                      <select value={domain} onChange={(event) => setChosenPath({ branch, course, domain: event.target.value })} disabled={!branch} required>
+                        <option value="">Choose a domain</option>
+                        {(academicPaths[branch]?.domains || []).map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                  </div>
 
                 <fieldset className="practice-fieldset">
-                  <legend>Interview round</legend>
+                  <legend>Round</legend>
                   <div className="iv-choice-grid">
                     {INTERVIEW_ROUNDS.map((round) => (
                       <label key={round.id} className={`iv-choice${roundType === round.id ? " selected" : ""}`}>
@@ -818,20 +750,7 @@ export default function InterviewExperiencePage() {
                 </fieldset>
 
                 <fieldset className="practice-fieldset">
-                  <legend>AI interviewer</legend>
-                  <div className="iv-choice-grid iv-interviewer-grid">
-                    {interviewerAvatars.map((avatar) => (
-                      <label key={avatar.id} className={`iv-choice iv-interviewer-choice${interviewerId === avatar.id ? " selected" : ""}`}>
-                        <input type="radio" name="interviewer" value={avatar.id} checked={interviewerId === avatar.id} onChange={() => setInterviewerId(avatar.id)} required />
-                        <span className="iv-avatar-initials" aria-hidden="true">{avatar.name.split(" ").map((part) => part[0]).join("")}</span>
-                        <span><strong>{avatar.name}</strong><small>{avatar.title}</small></span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <fieldset className="practice-fieldset">
-                  <legend>Interview length <small>{questionCount} questions</small></legend>
+                  <legend>Length</legend>
                   <div className="iv-duration-options">
                     {INTERVIEW_DURATIONS.map((minutes) => (
                       <button key={minutes} type="button" aria-pressed={duration === minutes} className={duration === minutes ? "selected" : ""} onClick={() => setDuration(minutes)}>
@@ -841,9 +760,31 @@ export default function InterviewExperiencePage() {
                   </div>
                 </fieldset>
 
+                <details className="iv-personal" open={personalOpen} onToggle={(event) => setPersonalOpen(event.currentTarget.open)}>
+                  <summary><span><strong>Name and interviewer</strong><small>{candidateName.trim() || "Add your name"}, interviewed by {getInterviewerAvatar(interviewerId)?.name}</small></span></summary>
+                  <div className="iv-personal-body">
+                    <label className="practice-field">
+                      <span>Your name <small>Used to greet you</small></span>
+                      <input value={candidateName} onChange={(event) => setCandidateName(event.target.value)} autoComplete="name" />
+                    </label>
+                    <fieldset className="practice-fieldset">
+                      <legend>AI interviewer</legend>
+                      <div className="iv-choice-grid iv-interviewer-grid">
+                        {interviewerAvatars.map((avatar) => (
+                          <label key={avatar.id} className={`iv-choice iv-interviewer-choice${interviewerId === avatar.id ? " selected" : ""}`}>
+                            <input type="radio" name="interviewer" value={avatar.id} checked={interviewerId === avatar.id} onChange={() => setInterviewerId(avatar.id)} />
+                            <span className="iv-avatar-initials" aria-hidden="true">{avatar.name.split(" ").map((part) => part[0]).join("")}</span>
+                            <span><strong>{avatar.name}</strong><small>{avatar.title}</small></span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                </details>
+
                 <label className="practice-check">
                   <input type="checkbox" checked={resumeConsent} onChange={(event) => setResumeConsent(event.target.checked)} required />
-                  <span>I agree to send my resume text and interview details to the AI to write my questions, and my answers for feedback afterwards.</span>
+                  <span>I agree to send my resume text{job ? ", this job description" : ""} and interview details to the AI to write my questions, and my answers for feedback afterwards.</span>
                 </label>
                 <Notice notice={notice} />
                 <div className="practice-question-actions">
@@ -852,27 +793,23 @@ export default function InterviewExperiencePage() {
                   </button>
                   {isGenerating && <button type="button" className="practice-button practice-button-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>}
                 </div>
-                <p className="practice-hint"><FileText size={14} aria-hidden="true" /> Uses 1 practice credit once your questions are ready; your result and any retries are included. The server doesn't keep your resume text, and answers are saved in this browser.</p>
               </form>
             </section>
 
             <aside className="iv-setup-aside">
-              {interviewerId ? (
+              {personalOpen && (
                 <Suspense fallback={<div className="virtual-interviewer virtual-interviewer-loading" aria-label="Loading AI interviewer" />}>
                   <VirtualInterviewer speaking={false} avatarId={interviewerId} />
                 </Suspense>
-              ) : (
-                <div className="iv-avatar-placeholder" role="status">
-                  <p>Select an interviewer to load their 3D preview.</p>
-                </div>
               )}
               <div className="practice-panel">
-                <h2 className="iv-aside-title"><Sparkles size={16} aria-hidden="true" /> How it works</h2>
+                <h2 className="iv-aside-title">What you'll get</h2>
                 <ul>
-                  <li>The AI writes {questionCount} questions from your resume, round and domain.</li>
+                  <li>{questionCount} questions in {duration} minutes, written from your resume{job ? " and this job" : ""}.</li>
                   <li>Answer by speaking or typing. Skip or finish early any time.</li>
-                  <li>Get a score, feedback and a model answer for every question.</li>
+                  <li>A score, feedback and a model answer for every question.</li>
                 </ul>
+                <p className="practice-hint"><FileText size={14} aria-hidden="true" /> Uses 1 practice credit once your questions are ready. Your result and any retries are included. The server doesn't keep your resume text, and answers are saved in this browser.</p>
               </div>
               {ownedAnswerCount > 0 && <p className="practice-hint"><Check size={14} aria-hidden="true" /> {ownedAnswerCount} answer{ownedAnswerCount === 1 ? "" : "s"} from your past interviews saved on this device</p>}
             </aside>

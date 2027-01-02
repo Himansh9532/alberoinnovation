@@ -126,7 +126,8 @@ export const FEATURE_LANDING_PAGES = {
     benefits: [
       ["See exactly what is missing", "Matched and missing job-description keywords, grouped by importance, so you know what to add or reword."],
       ["Check eligibility early", "Experience, degree, CGPA/percentage and batch requirements are compared with your resume before you apply."],
-      ["Tailor only if you choose", "After signing in you can create a role-focused draft. Check every line against your real experience before using it."],
+      ["Tailor only if you choose", "After signing in you can create a role-focused draft and keep it as its own version. Check every line against your real experience before using it."],
+      ["Rehearse for the same job", "See which skills to prove and which gaps to revise, then start a mock interview written from that job description."],
     ],
     privacy: "The comparison runs on your device and your resume is not uploaded. Resume text is sent to the AI provider only if you sign in and choose the tailoring action.",
     cta: { title: "Have a job description open?", copy: "Paste it with your resume and see your score in seconds." },

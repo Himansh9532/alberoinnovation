@@ -47,6 +47,23 @@ export function writeStored(storage, key, value) {
   }
 }
 
+/** Fired whenever the saved resume changes, so every open part of the app shows the same one. */
+export const RESUME_CHANGED_EVENT = "skillai:resume-changed";
+
+/** Saves `text` as the user's one resume in this browser. @returns {boolean} */
+export function writeResume(storage, keys, text, meta = {}) {
+  const ok = writeStored(storage, keys.resumeText, text) && writeStored(storage, keys.extraction, text ? normalizeExtractionMeta(meta) : "");
+  globalThis.window?.dispatchEvent(new Event(RESUME_CHANGED_EVENT));
+  return ok;
+}
+
+export function readResume(storage, keys) {
+  return { text: readStoredText(storage, keys.resumeText), meta: normalizeExtractionMeta(readStoredJson(storage, keys.extraction, {})) };
+}
+
+/** The job description being prepared for ("Prepare for a Job"), shared with the mock interview. Lives in this tab. */
+export const readJobDraft = (sessionStore, keys) => readStoredText(sessionStore, keys.tailorDraft);
+
 /** Profile fields that belong to one device/session and are never copied into saved versions. */
 const DEVICE_ONLY_FIELDS = ["photoDataUrl", "resumeText", "source"];
 
@@ -81,5 +98,20 @@ export function normalizeExtractionMeta(stored) {
     hasImages: Boolean(value.hasImages),
     requiresOcr: Boolean(value.requiresOcr),
     warning: typeof value.warning === "string" ? value.warning : "",
+    ...(typeof value.fileName === "string" && value.fileName ? { fileName: value.fileName.slice(0, 120) } : {}),
   };
+}
+
+const MAX_SAVED_VERSIONS = 20;
+
+/**
+ * Keeps `resumeText` as a named version in the Resume Builder without touching the current resume.
+ * A version with the same name is replaced, so re-tailoring for a job doesn't pile up copies.
+ * @returns {boolean} false when the browser refused to save
+ */
+export function saveResumeVersion(storage, keys, { id, name, resumeText, profile }) {
+  const title = name.trim().slice(0, 80);
+  const others = parseSavedResumes(readStoredJson(storage, keys.savedResumes, [])).filter((item) => item.name !== title);
+  const version = { id, name: title, createdAt: Date.now(), resumeText, profile: profileForSavedVersion(profile) };
+  return writeStored(storage, keys.savedResumes, [version, ...others].slice(0, MAX_SAVED_VERSIONS));
 }

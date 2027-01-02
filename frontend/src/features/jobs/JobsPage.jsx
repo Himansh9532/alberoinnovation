@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, Message } from "../resume/components/ResumeShared.jsx";
 import { canUseAccountFeatures, friendlyApiError } from "../resume/services/ai-client.js";
 import { DiscoverView } from "./components/DiscoverView.jsx";
@@ -12,7 +12,7 @@ import "../resume/resume.css";
 import "./jobs.css";
 
 const SECTIONS = [
-  ["", "Job Discovery", "Jobs matched to your confirmed profile from every connected source."],
+  ["", "Jobs matched for you", "Listings from every connected source, scored against your confirmed profile."],
   ["saved", "Saved Jobs", "Listings you saved to compare or apply to later."],
   ["applied", "Applied Jobs", "Track every application from applied to offer."],
   ["profile", "Job Profile & Preferences", "Confirm what we read from your resume and tell us what you're looking for."],
@@ -73,9 +73,6 @@ export default function JobsPage({ user }) {
 
   return (
     <main className="rs-page jd-page" id="jobs-workspace">
-      <nav className="rs-tabs" aria-label="Job tools">
-        {SECTIONS.map(([slug, label]) => <NavLink key={slug || "discover"} end to={`/jobs${slug ? `/${slug}` : ""}`} className={({ isActive }) => `rs-tab${isActive ? " is-active" : ""}`}>{label}</NavLink>)}
-      </nav>
       <header className="rs-page-head">
         <div>
           <h1>{title}</h1>
@@ -84,7 +81,7 @@ export default function JobsPage({ user }) {
       </header>
 
       {!enabled ? (
-        <Message tone="info">Job Discovery needs an account signed in with Google or Microsoft, because your profile and saved jobs are stored with your account. Demo accounts can still use <Link to="/resume/job-match">Find Jobs</Link>.</Message>
+        <Message tone="info">This page needs an account signed in with Google or Microsoft, because your profile and saved jobs are stored with your account. Demo accounts can still open <Link to="/resume/job-match">job search</Link>.</Message>
       ) : (
         <>
           {notice && <Message tone="success">{notice}</Message>}

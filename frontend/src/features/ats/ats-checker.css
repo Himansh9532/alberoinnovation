@@ -45,25 +45,13 @@
 .ats-segmented button:active { background: var(--color-paper-3); }
 .ats-segmented button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-on-ink); }
 
-.ats-dropzone {
-  display: grid;
-  min-height: 244px;
-  flex: 1;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  border: 1px dashed var(--color-muted);
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
-  text-align: center;
-}
+/* Signed in, the checker is a working screen: short heading, form first. */
+.ats-page--app .ats-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding-block: 0 var(--space-xl); }
+.ats-page--app .ats-hero h1 { max-width: none; font-size: var(--text-3xl); }
+.ats-page--app .ats-input-grid:has(.riu-bar) { grid-template-columns: minmax(0, 1fr); }
+.ats-page--app .ats-input-grid:has(.riu-bar) .ats-input-card + .ats-input-card { border-top: 1px solid var(--color-rule); border-left: 0; }
+.ats-page--app .ats-hero p { max-width: 68ch; font-size: var(--text-md); }
 
-.ats-dropzone p { overflow-wrap: anywhere; }
-.ats-dropzone:hover { border-color: var(--color-ink); }
-.ats-file-button { cursor: pointer; }
-.ats-file-button:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ats-file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ats-field { display: grid; gap: var(--space-xs); }
 .ats-field > span { font-size: var(--text-sm); font-weight: 500; }
 .ats-field small { color: var(--color-muted); font-weight: 400; }
@@ -220,7 +208,6 @@
   .site-header,
   .site-footer,
   .app-sidebar,
-  .app-drawer-toggle,
   .skip-link,
   .storage-notice,
   .ats-hero,
